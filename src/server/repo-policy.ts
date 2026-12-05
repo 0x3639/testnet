@@ -14,6 +14,7 @@ export const DEFAULT_ALLOWED_REPOS = [
   "https://github.com/zenon-network/go-zenon.git",
   "https://github.com/digitalSloth/go-zenon.git",
   "https://github.com/0x3639/go-zenon.git",
+  "https://github.com/0x3639/go-zenon-v1.git",
   "https://github.com/hypercore-one/deployment.git"
 ] as const;
 export interface RepoPolicy {

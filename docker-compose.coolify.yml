@@ -26,6 +26,8 @@ services:
       - COOKIE_SECURE=true
       # Fixed public origin used in generated bootstrap scripts and manifests.
       - PUBLIC_URL=${PUBLIC_URL:-${SERVICE_URL_APP}}
+      # Public JSON-RPC endpoint queried for the home page on-chain activity monitor.
+      - CHAIN_RPC_URL=${CHAIN_RPC_URL:-https://rpc.testnet.zenon.info}
       # Coolify's proxy reaches the app over a private Docker network dedicated to this resource.
       - TRUST_PROXY=${TRUST_PROXY:-uniquelocal}
       - GO_ZENON_REPO=${GO_ZENON_REPO:-https://github.com/zenon-network/go-zenon.git}
