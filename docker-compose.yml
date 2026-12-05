@@ -11,6 +11,7 @@ services:
       DEPLOYMENT_REPO: ${DEPLOYMENT_REPO:-https://github.com/hypercore-one/deployment.git}
       DEPLOYMENT_REF: ${DEPLOYMENT_REF:-main}
       PUBLIC_URL: ${PUBLIC_URL:-}
+      CHAIN_RPC_URL: ${CHAIN_RPC_URL:-https://rpc.testnet.zenon.info}
       ALLOWED_REPO_HOSTS: ${ALLOWED_REPO_HOSTS:-github.com}
       DEPLOYMENT_COMMIT: ${DEPLOYMENT_COMMIT:-}
       GO_ZENON_COMMIT: ${GO_ZENON_COMMIT:-}

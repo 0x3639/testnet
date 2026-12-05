@@ -5,6 +5,7 @@ import path from "node:path";
 import { z } from "zod";
 import { clearSessionCookie, login, logout, requireAuth, sessionTokenFromRequest, setSessionCookie, type AuthedRequest } from "./auth.js";
 import { createAccount, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, resetAccountPassword } from "./accounts.js";
+import { ChainActivityService, normalizeChainRpcUrl } from "./chain-activity.js";
 import { decryptText, encryptText, randomId, sha256 } from "./crypto.js";
 import { buildGenesis, buildNodeConfig, finalizeBlockers, readiness, toPublicPillar } from "./genesis.js";
 import { buildPillarPackage, buildSeedNodePackage, buildSporkPackage } from "./packages.js";
@@ -43,6 +44,9 @@ const NODE_STATUS_HISTORY_MIN_INTERVAL_MS = 50_000;
 // Optional fixed public origin (e.g. https://testnet.example.com) used in generated scripts and
 // manifests instead of trusting Host / X-Forwarded-* request headers.
 const PUBLIC_URL = normalizePublicUrl(process.env.PUBLIC_URL);
+// JSON-RPC endpoint queried server-side (with short caching) for the public on-chain activity dashboard.
+const CHAIN_RPC_URL = normalizeChainRpcUrl(process.env.CHAIN_RPC_URL);
+const chainActivityService = new ChainActivityService(CHAIN_RPC_URL);
 // Which upstream proxies may set X-Forwarded-* (express "trust proxy" setting). Defaults to
 // loopback only; the compose stacks set TRUST_PROXY=uniquelocal because their Caddy reaches the app
 // over a private Docker network. Anything in the trusted range can forge forwarded addresses, so
@@ -855,6 +859,12 @@ async function main() {
     };
     response.setHeader("Cache-Control", "no-store");
     response.json(stats);
+  });
+
+  app.get("/api/public/chain", async (_request, response) => {
+    const snapshot = await chainActivityService.getSnapshot();
+    response.setHeader("Cache-Control", "no-store");
+    response.json(snapshot);
   });
 
   app.get(PUBLIC_GENESIS_PATH, async (_request, response) => {

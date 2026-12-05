@@ -314,3 +314,158 @@ export interface SeedNodeProbeResult {
   enode: string;
   multiaddr: string;
 }
+
+export type ChainHealthStatus = "healthy" | "degraded" | "stalled" | "offline";
+
+export type ChainPillarStatus = "producing" | "degraded" | "missed";
+
+export type ChainTxPaymentMode = "fused" | "pow" | "hybrid" | "contract";
+
+export interface ChainPlasmaVariables {
+  maxBasePlasmaInMomentum: number;
+  fusedPlasmaTarget: number;
+  powPlasmaTarget: number;
+  maxPriceChangePercent: number;
+  priceChangeDenominator: number;
+}
+
+export interface ChainMomentumPoint {
+  height: number;
+  timestamp: number;
+  intervalSec: number | null;
+  txCount: number;
+  nextFusionPrice: number;
+  nextWorkPrice: number;
+  producer: string;
+  producerName?: string;
+  version: number;
+  basePlasma?: number;
+  fusedBasePlasma?: number;
+  powBasePlasma?: number;
+}
+
+export interface ChainTransactionSummary {
+  hash: string;
+  momentumHeight: number;
+  timestamp: number;
+  blockType: number;
+  blockTypeLabel: string;
+  address: string;
+  toAddress: string;
+  amount: string;
+  tokenSymbol?: string;
+  tokenDecimals?: number;
+  basePlasma: number;
+  fusedPlasma: number;
+  usedPlasma: number;
+  difficulty: number;
+  paymentMode: ChainTxPaymentMode;
+}
+
+export interface ChainPillarHealth {
+  name: string;
+  rank: number;
+  producerAddress: string;
+  ownerAddress: string;
+  weightZnn: number;
+  producedMomentums: number;
+  expectedMomentums: number;
+  efficiencyPct: number | null;
+  recentProduced: number;
+  lastProducedHeight?: number;
+  lastProducedAgeSec?: number;
+  status: ChainPillarStatus;
+}
+
+export interface ChainSporkStatus {
+  id: string;
+  name: string;
+  description: string;
+  activated: boolean;
+  enforcementHeight: number;
+  enforced: boolean;
+}
+
+export interface ChainActivitySnapshot {
+  available: boolean;
+  stale?: boolean;
+  error?: string;
+  rpcUrl: string;
+  fetchedAt: string;
+  health: {
+    status: ChainHealthStatus;
+    summary: string;
+    reasons: string[];
+  };
+  chain?: {
+    chainIdentifier: number;
+    frontierHeight: number;
+    frontierHash: string;
+    frontierTimestamp: number;
+    frontierAgeSec: number;
+    momentumVersion: number;
+    dynamicPlasmaActive: boolean;
+    syncState?: number;
+    targetHeight?: number;
+    peerCount?: number;
+    nodeVersion?: string;
+    nodeCommit?: string;
+    totalFusedQsr?: number;
+    activeSentinels?: number;
+  };
+  cadence?: {
+    windowMomentums: number;
+    windowDurationSec: number;
+    targetIntervalSec: number;
+    avgIntervalSec: number | null;
+    minIntervalSec: number | null;
+    maxIntervalSec: number | null;
+    missedSlots: number;
+    onTimeRatePct: number | null;
+  };
+  activity?: {
+    txCountWindow: number;
+    txPerMinute: number;
+    txPerSecond: number;
+    peakTxInMomentum: number;
+    nonEmptyMomentums: number;
+    detailedWindowMomentums: number;
+    fusedBasePlasmaWindow: number;
+    powBasePlasmaWindow: number;
+    totalBasePlasmaWindow: number;
+    fusedTxCountDetailed: number;
+    powTxCountDetailed: number;
+    contractTxCountDetailed: number;
+    recentTransactions: ChainTransactionSummary[];
+  };
+  plasma?: {
+    nextFusionPrice: number;
+    nextWorkPrice: number;
+    fusionMultiplier: number;
+    workMultiplier: number;
+    priceScaleFactor: number;
+    minResourcePrice: number;
+    standardTxBasePlasma: number;
+    standardTxFusedPlasma: number;
+    standardTxFusedQsr: number;
+    standardTxPowDifficulty: number;
+    fusionPriceHigh: number;
+    workPriceHigh: number;
+    variables?: ChainPlasmaVariables;
+    lastMomentumBasePlasma: number;
+    lastMomentumFusedBasePlasma: number;
+    lastMomentumPowBasePlasma: number;
+    peakBasePlasmaUtilizationPct: number | null;
+  };
+  pillars?: {
+    total: number;
+    activeInEpoch: number;
+    activeInWindow: number;
+    epochProducedTotal: number;
+    epochExpectedTotal: number;
+    epochEfficiencyPct: number | null;
+    list: ChainPillarHealth[];
+  };
+  sporks: ChainSporkStatus[];
+  series: ChainMomentumPoint[];
+}

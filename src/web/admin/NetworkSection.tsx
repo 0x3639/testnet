@@ -125,18 +125,34 @@ export function NetworkSection({
                   onChange={(event) => setDraft({ ...draft, chainIdentifier: Number(event.target.value) })}
                 />
               </label>
-              <label>
-                <span>Genesis Start (UTC)<Tooltip text={TIPS["network.genesisTime"]} /></span>
-                <input
-                  className="mono"
-                  type="datetime-local"
-                  value={toUtcDateTimeInput(draft.genesisTimestampSec)}
-                  onChange={(event) => {
-                    const value = fromUtcDateTimeInput(event.target.value);
-                    if (value) setDraft({ ...draft, genesisTimestampSec: value });
-                  }}
-                />
-              </label>
+              <div className="field">
+                <label>
+                  <span>Genesis Start (UTC)<Tooltip text={TIPS["network.genesisTime"]} /></span>
+                  <input
+                    className="mono"
+                    type="datetime-local"
+                    value={toUtcDateTimeInput(draft.genesisTimestampSec)}
+                    onChange={(event) => {
+                      const value = fromUtcDateTimeInput(event.target.value);
+                      if (value) setDraft({ ...draft, genesisTimestampSec: value });
+                    }}
+                  />
+                </label>
+                <div className="toolbar compactToolbar">
+                  <Button variant="secondary" onClick={() => setDraft({ ...draft, genesisTimestampSec: utcSecondsFromNow(0) })}>
+                    Now
+                  </Button>
+                  <Button variant="secondary" onClick={() => setDraft({ ...draft, genesisTimestampSec: utcSecondsFromNow(10) })}>
+                    +10
+                  </Button>
+                  <Button variant="secondary" onClick={() => setDraft({ ...draft, genesisTimestampSec: utcSecondsFromNow(30) })}>
+                    +30
+                  </Button>
+                  <Button variant="secondary" onClick={() => setDraft({ ...draft, genesisTimestampSec: utcSecondsFromNow(60) })}>
+                    +60
+                  </Button>
+                </div>
+              </div>
               <label>
                 <span>Minimum Pillars<Tooltip text={TIPS["network.minPillars"]} /></span>
                 <input

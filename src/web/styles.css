@@ -266,6 +266,7 @@ textarea {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
+  align-items: start;
 }
 
 .detailGrid.singleColumn {
@@ -780,11 +781,11 @@ pre {
 }
 
 .landingMain {
-  width: min(960px, 100%);
+  width: min(1140px, 100%);
   margin: 0 auto;
   display: grid;
-  gap: clamp(36px, 6vw, 56px);
-  padding: clamp(36px, 7vw, 72px) 20px 48px;
+  gap: clamp(32px, 5vw, 48px);
+  padding: clamp(32px, 6vw, 60px) 20px 48px;
 }
 
 .landingHero {
@@ -1685,4 +1686,676 @@ pre {
 .tip:hover::after,
 .tip:focus-visible::after {
   opacity: 1;
+}
+
+/* Home page live chain activity dashboard */
+.chainSection {
+  display: grid;
+  gap: 16px;
+}
+
+.chainLoading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chainBanner {
+  display: grid;
+  gap: 12px;
+}
+
+.chainBannerMain {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+}
+
+.chainBannerStatus {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.chainHeadline {
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+
+.chainBannerAside {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+}
+
+.liveDot.warn {
+  background: var(--warn);
+  box-shadow: 0 0 0 4px rgba(247, 201, 72, 0.16);
+}
+
+.liveDot.bad {
+  background: var(--danger);
+  box-shadow: 0 0 0 4px rgba(255, 84, 112, 0.18);
+}
+
+.chainNotice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(247, 201, 72, 0.35);
+  border-radius: var(--radius);
+  background: rgba(247, 201, 72, 0.08);
+  color: var(--warn);
+  padding: 8px 12px;
+  font-size: 0.85rem;
+}
+
+.healthReasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reasonChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 5px 9px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.76rem;
+}
+
+.reasonChip.warn {
+  border-color: rgba(247, 201, 72, 0.35);
+  color: var(--warn);
+  background: rgba(247, 201, 72, 0.08);
+}
+
+.reasonChip.bad {
+  border-color: rgba(255, 84, 112, 0.42);
+  color: #ffdce2;
+  background: rgba(255, 84, 112, 0.1);
+}
+
+.reasonChip.ok {
+  border-color: rgba(0, 213, 87, 0.35);
+  color: var(--green);
+  background: rgba(0, 213, 87, 0.08);
+}
+
+.chainKpiGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.kpiTile {
+  gap: 7px;
+}
+
+.kpiTile strong {
+  font-size: 1.38rem;
+  letter-spacing: -0.02em;
+}
+
+.kpiHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tone-ok,
+.toneOk {
+  color: var(--green);
+}
+
+.tone-warn,
+.toneWarn {
+  color: var(--warn);
+}
+
+.tone-bad,
+.toneBad {
+  color: var(--danger);
+}
+
+.tone-muted {
+  color: var(--muted);
+}
+
+.tonePink {
+  color: var(--pink);
+}
+
+.chainChartsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.chainCard {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-width: 0;
+}
+
+.chainCard h2 {
+  font-size: 1.15rem;
+  margin-top: 3px;
+}
+
+.chainCardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.chartReadout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #141615;
+  padding: 5px 9px;
+}
+
+.chartLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.chartLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legendSwatch {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.legendSwatch.green {
+  background: var(--green);
+}
+
+.legendSwatch.pink {
+  background: var(--pink);
+}
+
+.legendSwatch.warn {
+  background: var(--warn);
+}
+
+.legendSwatch.bad {
+  background: var(--danger);
+}
+
+.legendSwatch.muted {
+  background: var(--muted);
+}
+
+.legendSwatch.dashed {
+  background: transparent;
+  border-top: 2px dashed currentColor;
+  height: 0;
+}
+
+.legendSwatch.pink.dashed {
+  color: var(--pink);
+}
+
+.legendSwatch.muted.dashed {
+  color: var(--muted);
+}
+
+.svgChartWrap,
+.dualChartWrap {
+  border: 1px solid #272c2a;
+  border-radius: var(--radius);
+  background: #121413;
+  padding: 10px 8px 6px;
+  min-width: 0;
+}
+
+.dualChartWrap {
+  display: grid;
+  gap: 6px;
+}
+
+.subChartLabel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  font-size: 0.74rem;
+}
+
+.chainSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.svgAxisLabel {
+  fill: #8f9893;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 9.5px;
+}
+
+.svgAxisLabel.accent {
+  fill: var(--green);
+}
+
+.svgEmptyHint {
+  fill: #7f8883;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+}
+
+.capacityBox,
+.plasmaMixBox {
+  display: grid;
+  gap: 10px;
+}
+
+.capacityHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
+}
+
+.capacityMeter {
+  position: relative;
+  display: flex;
+  height: 10px;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #111312;
+  overflow: hidden;
+}
+
+.capacityFill {
+  height: 100%;
+  transition: width 240ms ease;
+}
+
+.capacityFill.fused {
+  background: linear-gradient(90deg, var(--green), #27e6c0);
+}
+
+.capacityFill.pow {
+  background: var(--pink);
+}
+
+.capacityMarker {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(244, 247, 245, 0.32);
+}
+
+.capacityPeakPin {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--warn);
+}
+
+.microGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.microStat {
+  display: grid;
+  gap: 3px;
+  border: 1px solid #272c2a;
+  border-radius: var(--radius);
+  background: #161817;
+  padding: 8px 10px;
+  min-width: 0;
+}
+
+.microStat strong {
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Momentum Producer Tape */
+.producerTapeBox {
+  display: grid;
+  gap: 8px;
+  border: 1px solid #272c2a;
+  border-radius: var(--radius);
+  background: #121413;
+  padding: 12px;
+}
+
+.tapeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tapeInspect {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.tapeInspect strong {
+  color: var(--text);
+}
+
+.producerTape {
+  display: grid;
+  grid-template-columns: repeat(60, minmax(0, 1fr));
+  gap: 3px;
+  align-items: stretch;
+  min-height: 28px;
+}
+
+.tapeCell {
+  position: relative;
+  border: 0;
+  border-radius: 3px;
+  background: var(--cell-color, var(--green));
+  opacity: 0.8;
+  padding: 0;
+  cursor: pointer;
+  min-height: 26px;
+  transition: transform 110ms ease, opacity 110ms ease;
+}
+
+.tapeCell:hover,
+.tapeCell:focus-visible,
+.tapeCell.active {
+  opacity: 1;
+  transform: scaleY(1.14);
+  outline: 1px solid var(--text);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.tapeCell.hasGap {
+  box-shadow: -2px 0 0 0 var(--warn);
+}
+
+.tapeTxPip {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.85);
+}
+
+/* Pillar Table */
+.pillarTable td,
+.pillarTable th {
+  white-space: nowrap;
+}
+
+.pillarIdentity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pillarSwatch {
+  width: 10px;
+  height: 28px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.pillarSub {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.effCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+}
+
+.effTrack {
+  flex: 1;
+  min-width: 68px;
+  height: 7px;
+  border-radius: 999px;
+  background: #111312;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.effFill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.effFill.ok {
+  background: var(--green);
+}
+
+.effFill.warn {
+  background: var(--warn);
+}
+
+.effFill.bad {
+  background: var(--danger);
+}
+
+.effText {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.inlineAddress {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 0;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.inlineAddress:hover {
+  color: var(--green);
+  text-decoration: underline;
+}
+
+.contractChip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.08);
+  color: #7dd3fc;
+  padding: 1px 6px;
+  font-size: 0.73rem;
+}
+
+/* Sporks & Transactions Split */
+.chainSplitRow {
+  display: grid;
+  grid-template-columns: minmax(290px, 0.82fr) minmax(0, 1.38fr);
+  gap: 14px;
+}
+
+.sporkStatusList {
+  display: grid;
+}
+
+.sporkStatusRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid #272c2a;
+  padding: 10px 0;
+}
+
+.sporkStatusRow:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.sporkStatusRow:last-child {
+  padding-bottom: 0;
+}
+
+.sporkStatusInfo {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.sporkStatusTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.sporkStatusTitle span {
+  font-size: 0.74rem;
+}
+
+.explorerInlineLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--green);
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+.explorerInlineLink:hover {
+  text-decoration: underline;
+}
+
+.txTable td,
+.txTable th {
+  white-space: nowrap;
+  padding: 8px 8px;
+  font-size: 0.84rem;
+}
+
+.txTypeTag {
+  font-size: 0.74rem;
+  color: var(--text);
+}
+
+.txFlow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.txPlasmaCell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.miniPill {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+}
+
+.miniPill.ok {
+  border-color: rgba(0, 213, 87, 0.36);
+  color: var(--green);
+  background: rgba(0, 213, 87, 0.08);
+}
+
+.miniPill.warn {
+  border-color: rgba(249, 22, 144, 0.38);
+  color: #ff7cc2;
+  background: rgba(249, 22, 144, 0.1);
+}
+
+.miniPill.muted {
+  color: var(--muted);
+  background: #181b1a;
+}
+
+.txEmpty p {
+  margin: 0 0 6px;
+  color: var(--text);
+}
+
+@media (max-width: 960px) {
+  .chainChartsGrid,
+  .chainSplitRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .chainKpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .microGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .producerTape {
+    grid-template-columns: repeat(30, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .chainKpiGrid {
+    grid-template-columns: 1fr;
+  }
 }

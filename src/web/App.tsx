@@ -2,6 +2,7 @@ import { ArrowLeft, Copy, Download, FileJson, KeyRound, LogOut, Server, Shield, 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import type { AdminOverview, AuthUser, PublicStats, Role, UserOverview } from "../shared/types";
 import { AdminApp } from "./admin/AdminApp";
+import { ChainActivityDashboard } from "./landing/ChainActivityDashboard";
 import { api, type RefreshState, type Session } from "./shared/api";
 import { bootstrapCommand, copy, download, formatUtc, isHttpUrl, repoShortName } from "./shared/format";
 import { AddressValue, Button, EndpointRow, StatTile } from "./shared/ui";
@@ -130,10 +131,12 @@ function Landing({ onLogin }: { onLogin: (session: Session) => void }) {
           </div>
         </section>
 
+        <ChainActivityDashboard />
+
         <section className="landingStats">
           <div className="statsHeader">
             <span className={`liveDot${networkLive ? " on" : ""}`} aria-hidden="true" />
-            <span className="ledger">{networkLive ? "Network live" : "Network status"}</span>
+            <span className="ledger">{networkLive ? "Testnet fleet & release" : "Network status"}</span>
           </div>
           <div className="statTiles">
             <StatTile
