@@ -276,6 +276,39 @@ test("aggregateChainActivity computes cadence, dynamic plasma, pillar health, sp
   assert.equal(snap.sporks.find((s) => s.name === "governance")?.activated, false);
 });
 
+test("aggregateChainActivity forgives in-progress 5-minute election tick slots early in an epoch", () => {
+  const nowSec = 1_800_000_600;
+  const pillars = [
+    { name: "P1", rank: 0, producerAddress: "z1p1", currentStats: { producedMomentums: 8, expectedMomentums: 12 } },
+    { name: "P2", rank: 1, producerAddress: "z1p2", currentStats: { producedMomentums: 7, expectedMomentums: 11 } },
+    { name: "P3", rank: 2, producerAddress: "z1p3", currentStats: { producedMomentums: 6, expectedMomentums: 10 } },
+    { name: "P4", rank: 3, producerAddress: "z1p4", currentStats: { producedMomentums: 7, expectedMomentums: 12 } },
+    { name: "P5", rank: 4, producerAddress: "z1p5", currentStats: { producedMomentums: 7, expectedMomentums: 11 } },
+    { name: "P6", rank: 5, producerAddress: "z1p6", currentStats: { producedMomentums: 8, expectedMomentums: 12 } },
+    { name: "Flaky", rank: 6, producerAddress: "z1flaky", currentStats: { producedMomentums: 2, expectedMomentums: 12 } },
+    { name: "Offline", rank: 7, producerAddress: "z1off", currentStats: { producedMomentums: 0, expectedMomentums: 10 } }
+  ];
+
+  const snap = aggregateChainActivity(
+    {
+      rpcUrl: "https://rpc.testnet.zenon.info",
+      momentums: [
+        { version: 2, chainIdentifier: 73404, hash: "h50", height: 50, timestamp: nowSec - 15, content: [], producer: "z1p1" },
+        { version: 2, chainIdentifier: 73404, hash: "h51", height: 51, timestamp: nowSec - 5, content: [], producer: "z1p2" }
+      ],
+      detailedMomentums: [],
+      pillars
+    },
+    nowSec * 1000
+  );
+
+  assert.equal(snap.pillars?.list.find((p) => p.name === "P1")?.status, "producing");
+  assert.equal(snap.pillars?.list.find((p) => p.name === "P2")?.status, "producing");
+  assert.equal(snap.pillars?.list.find((p) => p.name === "P3")?.status, "producing");
+  assert.equal(snap.pillars?.list.find((p) => p.name === "Flaky")?.status, "degraded");
+  assert.equal(snap.pillars?.list.find((p) => p.name === "Offline")?.status, "missed");
+});
+
 test("aggregateChainActivity marks stalled chain when frontier momentum is stale", () => {
   const nowSec = 1_800_000_200;
   const snap = aggregateChainActivity(

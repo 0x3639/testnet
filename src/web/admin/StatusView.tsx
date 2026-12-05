@@ -23,6 +23,9 @@ export function StatusView({ overview, nodes, refresh, refreshState, lastUpdated
   const attention = attentionItems(nodes, now);
   const published = overview.published;
   const release = published?.release;
+  const publishedGenesis = published?.genesisStartAt;
+  const draftGenesisIso = new Date(overview.settings.genesisTimestampSec * 1000).toISOString();
+  const genesisDiffers = Boolean(publishedGenesis && formatUtc(publishedGenesis) !== formatUtc(draftGenesisIso));
   const artifacts = published
     ? [
         { name: "genesis.json", url: publicUrl(published.genesisPath) },
@@ -55,7 +58,17 @@ export function StatusView({ overview, nodes, refresh, refreshState, lastUpdated
         <StatTile label="Pillars producing" value={`${tiles.producingPillars} / ${tiles.totalPillars}`} />
         <StatTile label="Avg peers" value={tiles.avgPeers === undefined ? "—" : tiles.avgPeers.toFixed(1)} />
         <StatTile label="Release" value={release ? `${release.goZenon.ref} @ ${shortCommit(release.goZenon.commit)}` : "—"} hint={published ? `published ${formatUtc(published.publishedAt)}` : undefined} />
-        <StatTile label="Genesis" value={formatUtc(new Date(overview.settings.genesisTimestampSec * 1000).toISOString())} hint={`chain ${overview.settings.chainIdentifier}`} />
+        <StatTile
+          label="Genesis"
+          value={formatUtc(publishedGenesis ?? draftGenesisIso)}
+          hint={
+            publishedGenesis
+              ? genesisDiffers
+                ? `chain ${published.chainIdentifier} · unpublished draft`
+                : `chain ${published.chainIdentifier}`
+              : `chain ${overview.settings.chainIdentifier} · draft`
+          }
+        />
       </div>
       <section className="panel">
         <div className="panelHeader"><div><span className="ledger">Alerts</span><h2>Needs attention<Tooltip text={TIPS["status.attention"]} /></h2></div></div>

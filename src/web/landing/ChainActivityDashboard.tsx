@@ -467,7 +467,7 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
   );
 }
 
-function PillarHealthPanel({ snapshot }: { snapshot: ChainActivitySnapshot }) {
+function PillarHealthPanel({ snapshot, fetchedAgeSec }: { snapshot: ChainActivitySnapshot; fetchedAgeSec: number }) {
   const [selectedTape, setSelectedTape] = useState<ChainMomentumPoint | null>(null);
   const pillars = snapshot.pillars;
   const tapeSeries = useMemo(() => snapshot.series.slice(-60), [snapshot.series]);
@@ -483,6 +483,9 @@ function PillarHealthPanel({ snapshot }: { snapshot: ChainActivitySnapshot }) {
   }, [pillars]);
 
   const activeInspect = selectedTape ?? tapeSeries.at(-1);
+  const hasUpcomingTickSlots = Boolean(
+    pillars && snapshot.chain && pillars.epochExpectedTotal > snapshot.chain.frontierHeight
+  );
 
   return (
     <section className="panel chainCard">
@@ -496,8 +499,16 @@ function PillarHealthPanel({ snapshot }: { snapshot: ChainActivitySnapshot }) {
             <span className={pillars.activeInEpoch === pillars.total ? "toneOk" : "toneWarn"}>
               {pillars.activeInEpoch}/{pillars.total} producing
             </span>
-            <span className="mutedText">
+            <span
+              className="mutedText"
+              title={
+                hasUpcomingTickSlots
+                  ? "Includes upcoming slots allocated for the current 5-minute election tick"
+                  : undefined
+              }
+            >
               epoch {pillars.epochEfficiencyPct !== null ? `${pillars.epochEfficiencyPct.toFixed(1)}%` : "—"}
+              {hasUpcomingTickSlots ? " (in-progress tick)" : ""}
             </span>
           </div>
         ) : null}
@@ -516,7 +527,17 @@ function PillarHealthPanel({ snapshot }: { snapshot: ChainActivitySnapshot }) {
               </span>
             ) : null}
           </div>
-          <div className="producerTape" role="list" aria-label="Recent momentum producers">
+          <div
+            className="producerTape"
+            role="list"
+            aria-label="Recent momentum producers"
+            onMouseLeave={() => setSelectedTape(null)}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                setSelectedTape(null);
+              }
+            }}
+          >
             {tapeSeries.map((pt) => {
               const color = colorMap.get(pt.producer) ?? pillarColor(pt.producer || String(pt.height));
               const hadGap = pt.intervalSec !== null && pt.intervalSec >= 18;
@@ -558,8 +579,10 @@ function PillarHealthPanel({ snapshot }: { snapshot: ChainActivitySnapshot }) {
               {pillars.list.map((pillar, idx) => {
                 const status = pillarStatusLabel(pillar);
                 const eff = pillar.efficiencyPct;
-                const effTone = efficiencyBarTone(eff);
+                const effTone = status.tone === "ok" ? "ok" : efficiencyBarTone(eff);
                 const swatch = colorMap.get(pillar.producerAddress) ?? pillarColor(pillar.name, idx);
+                const liveAgeSec =
+                  pillar.lastProducedAgeSec !== undefined ? pillar.lastProducedAgeSec + fetchedAgeSec : undefined;
                 return (
                   <tr key={pillar.producerAddress || pillar.name}>
                     <td>
@@ -593,7 +616,7 @@ function PillarHealthPanel({ snapshot }: { snapshot: ChainActivitySnapshot }) {
                     </td>
                     <td className="mono">{pillar.recentProduced}</td>
                     <td className="mono mutedText">
-                      {pillar.lastProducedAgeSec !== undefined ? `${formatDurationSeconds(pillar.lastProducedAgeSec)} ago` : "None"}
+                      {liveAgeSec !== undefined ? `${formatDurationSeconds(liveAgeSec)} ago` : "None"}
                     </td>
                     <td className="mono">{formatCompactNumber(pillar.weightZnn)} ZNN</td>
                   </tr>
@@ -951,7 +974,7 @@ export function ChainActivityDashboard() {
             <ActivityCadenceCard snapshot={snapshot} />
           </div>
 
-          <PillarHealthPanel snapshot={snapshot} />
+          <PillarHealthPanel snapshot={snapshot} fetchedAgeSec={Number.isFinite(fetchedAgeSec) ? fetchedAgeSec : 0} />
 
           <SporksAndTransactionsRow snapshot={snapshot} />
         </>
