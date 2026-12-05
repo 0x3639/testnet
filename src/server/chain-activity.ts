@@ -306,11 +306,22 @@ function formatAgeBrief(seconds: number): string {
   return `${hours}h`;
 }
 
-function classifyPillarStatus(produced: number, expected: number, recentProduced: number): ChainPillarStatus {
+function classifyPillarStatus(
+  produced: number,
+  expected: number,
+  recentProduced: number,
+  totalPillars: number
+): ChainPillarStatus {
   if (expected > 0 && produced === 0 && recentProduced === 0) return "missed";
   if (expected > 0) {
-    const efficiency = (produced / expected) * 100;
-    if (efficiency < 90) return "degraded";
+    // Election ticks allocate 30 slots upfront per 5-minute window, so early in an epoch
+    // `expected` includes upcoming slots for the in-progress tick that cannot be produced yet.
+    const inFlightAllowance = Math.ceil(30 / Math.max(1, totalPillars)) + 1;
+    const elapsedExpected = Math.max(0, expected - inFlightAllowance);
+    if (elapsedExpected > 0) {
+      const adjustedEfficiency = (produced / elapsedExpected) * 100;
+      if (adjustedEfficiency < 90) return "degraded";
+    }
   }
   return "producing";
 }
@@ -536,8 +547,8 @@ export function aggregateChainActivity(raw: RawChainData, nowMs = Date.now()): C
       ? Math.min(100, (peakBasePlasma / variables.maxBasePlasmaInMomentum) * 100)
       : null;
 
-  const pillarList: ChainPillarHealth[] = (raw.pillars ?? [])
-    .filter((pillar): pillar is RpcPillar & { name: string } => Boolean(pillar.name))
+  const validPillars = (raw.pillars ?? []).filter((pillar): pillar is RpcPillar & { name: string } => Boolean(pillar.name));
+  const pillarList: ChainPillarHealth[] = validPillars
     .map((pillar) => {
       const producerAddress = pillar.producerAddress ?? "";
       const producedMomentums = pillar.currentStats?.producedMomentums ?? 0;
@@ -557,7 +568,7 @@ export function aggregateChainActivity(raw: RawChainData, nowMs = Date.now()): C
         recentProduced,
         lastProducedHeight: lastProduced?.height,
         lastProducedAgeSec: lastProduced ? Math.max(0, nowSec - lastProduced.timestamp) : undefined,
-        status: classifyPillarStatus(producedMomentums, expectedMomentums, recentProduced)
+        status: classifyPillarStatus(producedMomentums, expectedMomentums, recentProduced, validPillars.length)
       };
     })
     .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
