@@ -88,6 +88,7 @@ export interface NetworkSettings {
   bootstrapPeers: string[];
   sporks: SporkRecord[];
   genesisFunds: GenesisFundRecord[];
+  plasmaVariables?: ChainPlasmaVariables;
 }
 
 export type PublicNetworkSettings = Omit<NetworkSettings, "sporkWallet"> & {

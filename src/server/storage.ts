@@ -12,6 +12,7 @@ import {
 } from "./constants.js";
 import { multiaddrFromEnode, multiaddrFromPublicKey } from "./libp2p.js";
 import { duplicateSporkIds } from "./settings.js";
+import { normalizePlasmaVariables } from "../shared/plasma.js";
 import type { AppState, NetworkSettings } from "../shared/types.js";
 
 const DATA_DIR = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
@@ -155,7 +156,8 @@ export function normalizeState(state: Partial<AppState>): AppState {
       seeders,
       bootstrapPeers: settings.bootstrapPeers ?? derivedBootstrapPeers,
       sporks,
-      genesisFunds: settings.genesisFunds ?? settingsDefaults.genesisFunds
+      genesisFunds: settings.genesisFunds ?? settingsDefaults.genesisFunds,
+      plasmaVariables: normalizePlasmaVariables(settings.plasmaVariables)
     },
     finalizedGenesis,
     defaultSporksVersion: DEFAULT_SPORKS_VERSION

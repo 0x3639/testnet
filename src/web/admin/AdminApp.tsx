@@ -85,7 +85,8 @@ export function AdminApp({
         seeders: settings.seeders,
         bootstrapPeers: settings.bootstrapPeers,
         sporks: settings.sporks,
-        genesisFunds: settings.genesisFunds
+        genesisFunds: settings.genesisFunds,
+        plasmaVariables: settings.plasmaVariables ?? null
       })
     });
     await refresh();

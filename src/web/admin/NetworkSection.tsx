@@ -1,6 +1,26 @@
-import { Plus, Save, Search, X } from "lucide-react";
-import { FormEvent, useState } from "react";
+import { AlertTriangle, Plus, Save, Search, X } from "lucide-react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import {
+  clonePlasmaPresetVariables,
+  DYNAMIC_PLASMA_SPORK_ID,
+  formatPlasmaTps,
+  matchPlasmaPreset,
+  PLASMA_BASE_PER_TPS,
+  PLASMA_MAX_MAX_BASE,
+  PLASMA_MAX_PRICE_CHANGE_DENOMINATOR,
+  PLASMA_MAX_PRICE_CHANGE_PERCENT,
+  PLASMA_MAX_TPS,
+  PLASMA_MIN_MAX_BASE,
+  PLASMA_MIN_PRICE_CHANGE_DENOMINATOR,
+  PLASMA_MIN_PRICE_CHANGE_PERCENT,
+  PLASMA_MIN_TPS,
+  PLASMA_PRESETS,
+  plasmaVariablesErrors,
+  plasmaVariablesForTargetTps,
+  type PlasmaPresetId
+} from "../../shared/plasma";
 import type {
+  ChainPlasmaVariables,
   GenesisFundRecord,
   PublicNetworkSettings,
   RepoPolicyInfo,
@@ -177,6 +197,8 @@ export function NetworkSection({
               <input value={draft.extraData} onChange={(event) => setDraft({ ...draft, extraData: event.target.value })} />
             </label>
           </section>
+
+          <DynamicPlasmaSection draft={draft} setDraft={setDraft} />
 
           <section className="panel stack">
             <div className="panelHeader">
@@ -376,6 +398,250 @@ export function NetworkSection({
         ) : null}
       </div>
     </>
+  );
+}
+
+function DynamicPlasmaSection({
+  draft,
+  setDraft
+}: {
+  draft: PublicNetworkSettings;
+  setDraft: React.Dispatch<React.SetStateAction<PublicNetworkSettings>>;
+}) {
+  const plasmaVariables = draft.plasmaVariables;
+  const activePreset = matchPlasmaPreset(plasmaVariables);
+  const validationErrors = plasmaVariablesErrors(plasmaVariables);
+  const dynamicPlasmaSpork = draft.sporks.find((spork) => spork.id.toLowerCase() === DYNAMIC_PLASMA_SPORK_ID);
+  const dynamicPlasmaActive = Boolean(dynamicPlasmaSpork?.activated);
+
+  const [targetTpsInput, setTargetTpsInput] = useState<string>(() =>
+    plasmaVariables ? formatPlasmaTps(plasmaVariables.maxBasePlasmaInMomentum) : ""
+  );
+  const lastAppliedMaxBaseRef = useRef<number | undefined>(plasmaVariables?.maxBasePlasmaInMomentum);
+
+  useEffect(() => {
+    const currentMaxBase = plasmaVariables?.maxBasePlasmaInMomentum;
+    if (currentMaxBase !== lastAppliedMaxBaseRef.current) {
+      lastAppliedMaxBaseRef.current = currentMaxBase;
+      setTargetTpsInput(currentMaxBase !== undefined ? formatPlasmaTps(currentMaxBase) : "");
+    }
+  }, [plasmaVariables?.maxBasePlasmaInMomentum]);
+
+  function applyPreset(presetId: PlasmaPresetId) {
+    const next = clonePlasmaPresetVariables(presetId);
+    lastAppliedMaxBaseRef.current = next?.maxBasePlasmaInMomentum;
+    setTargetTpsInput(next ? formatPlasmaTps(next.maxBasePlasmaInMomentum) : "");
+    setDraft((current) => ({
+      ...current,
+      plasmaVariables: next
+    }));
+  }
+
+  function handleTargetTpsChange(rawValue: string) {
+    setTargetTpsInput(rawValue);
+    const trimmed = rawValue.trim();
+    if (!trimmed) return;
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    const next = plasmaVariablesForTargetTps(parsed, plasmaVariables);
+    lastAppliedMaxBaseRef.current = next.maxBasePlasmaInMomentum;
+    setDraft((current) => ({
+      ...current,
+      plasmaVariables: plasmaVariablesForTargetTps(parsed, current.plasmaVariables)
+    }));
+  }
+
+  function handleTargetTpsBlur() {
+    if (plasmaVariables) {
+      setTargetTpsInput(formatPlasmaTps(plasmaVariables.maxBasePlasmaInMomentum));
+    } else {
+      setTargetTpsInput("");
+    }
+  }
+
+  function updateVariable<K extends keyof ChainPlasmaVariables>(field: K, value: number) {
+    if (field === "maxBasePlasmaInMomentum") {
+      lastAppliedMaxBaseRef.current = value;
+      setTargetTpsInput(Number.isFinite(value) && value > 0 ? formatPlasmaTps(value) : "");
+    }
+    setDraft((current) => {
+      if (!current.plasmaVariables) return current;
+      return {
+        ...current,
+        plasmaVariables: {
+          ...current.plasmaVariables,
+          [field]: value
+        }
+      };
+    });
+  }
+
+  const headroom = plasmaVariables ? plasmaVariables.maxBasePlasmaInMomentum - plasmaVariables.fusedPlasmaTarget : 0;
+
+  return (
+    <section className="panel stack">
+      <div className="panelHeader">
+        <div>
+          <span className="ledger">Genesis</span>
+          <h2>
+            Dynamic Plasma Throughput
+            <Tooltip text={TIPS["network.plasma"]} />
+          </h2>
+        </div>
+        {plasmaVariables ? (
+          <span className={`statusPill ${validationErrors.length ? "bad" : "ok"}`}>
+            {activePreset === "custom" ? "Custom" : PLASMA_PRESETS.find((preset) => preset.id === activePreset)?.label} ·{" "}
+            {formatPlasmaTps(plasmaVariables.maxBasePlasmaInMomentum)} TPS cap
+          </span>
+        ) : (
+          <span className="statusPill muted">Default · 20 TPS cap</span>
+        )}
+      </div>
+
+      <div className="plasmaPresets" role="group" aria-label="Dynamic Plasma throughput presets">
+        {PLASMA_PRESETS.map((preset) => (
+          <Button
+            key={preset.id}
+            variant={activePreset === preset.id ? "primary" : "secondary"}
+            aria-pressed={activePreset === preset.id}
+            onClick={() => applyPreset(preset.id)}
+          >
+            {preset.label}
+          </Button>
+        ))}
+      </div>
+
+      <div className="plasmaTargetRow">
+        <label>
+          <span className="plasmaLabelRow">
+            <span>Target TPS cap</span>
+            <span className="mono mutedText">1 TPS = {PLASMA_BASE_PER_TPS.toLocaleString("en-US")} base plasma / momentum</span>
+          </span>
+          <input
+            className="mono"
+            type="number"
+            min={PLASMA_MIN_TPS}
+            max={PLASMA_MAX_TPS}
+            step="any"
+            value={targetTpsInput}
+            placeholder="20 (protocol default) — e.g. type 200"
+            onChange={(event) => handleTargetTpsChange(event.target.value)}
+            onBlur={handleTargetTpsBlur}
+          />
+          <small>
+            Typing a target TPS cap sets MaxBasePlasmaInMomentum = TPS × 210,000 and FusedPlasmaTarget = round(TPS × 0.8) × 210,000, clamped to
+            valid protocol bounds ({PLASMA_MIN_TPS}–{PLASMA_MAX_TPS.toLocaleString("en-US")} TPS).
+          </small>
+        </label>
+      </div>
+
+      {plasmaVariables ? (
+        <div className="formGrid">
+          <label>
+            <span className="plasmaLabelRow">
+              <span>MaxBasePlasmaInMomentum</span>
+              <span className="mono plasmaDerivedTps">{formatPlasmaTps(plasmaVariables.maxBasePlasmaInMomentum)} TPS</span>
+            </span>
+            <input
+              className="mono"
+              type="number"
+              min={PLASMA_MIN_MAX_BASE}
+              max={PLASMA_MAX_MAX_BASE}
+              step={1}
+              value={plasmaVariables.maxBasePlasmaInMomentum}
+              onChange={(event) => updateVariable("maxBasePlasmaInMomentum", Number(event.target.value))}
+            />
+            <small>
+              Integer in [{PLASMA_MIN_MAX_BASE.toLocaleString("en-US")}, {PLASMA_MAX_MAX_BASE.toLocaleString("en-US")}] (1–10,000 TPS).
+            </small>
+          </label>
+          <label>
+            <span className="plasmaLabelRow">
+              <span>FusedPlasmaTarget</span>
+              <span className="mono plasmaDerivedTps">{formatPlasmaTps(plasmaVariables.fusedPlasmaTarget)} TPS</span>
+            </span>
+            <input
+              className="mono"
+              type="number"
+              min={1}
+              max={Math.max(1, plasmaVariables.maxBasePlasmaInMomentum)}
+              step={1}
+              value={plasmaVariables.fusedPlasmaTarget}
+              onChange={(event) => updateVariable("fusedPlasmaTarget", Number(event.target.value))}
+            />
+            <small>Integer &ge; 1 and &le; MaxBasePlasmaInMomentum.</small>
+          </label>
+          <label>
+            <span className="plasmaLabelRow">
+              <span>PowPlasmaTarget</span>
+              <span className="mono plasmaDerivedTps">{formatPlasmaTps(plasmaVariables.powPlasmaTarget)} TPS</span>
+            </span>
+            <input
+              className="mono"
+              type="number"
+              min={1}
+              max={Math.max(1, headroom)}
+              step={1}
+              value={plasmaVariables.powPlasmaTarget}
+              onChange={(event) => updateVariable("powPlasmaTarget", Number(event.target.value))}
+            />
+            <small>
+              Integer &ge; 1 and &le; MaxBase − Fused (remaining headroom: {Math.max(0, headroom).toLocaleString("en-US")}).
+            </small>
+          </label>
+          <label>
+            <span>MaxPriceChangePercent</span>
+            <input
+              className="mono"
+              type="number"
+              min={PLASMA_MIN_PRICE_CHANGE_PERCENT}
+              max={PLASMA_MAX_PRICE_CHANGE_PERCENT}
+              step={1}
+              value={plasmaVariables.maxPriceChangePercent}
+              onChange={(event) => updateVariable("maxPriceChangePercent", Number(event.target.value))}
+            />
+            <small>Integer in [1, 100] (protocol default: 10).</small>
+          </label>
+          <label>
+            <span>PriceChangeDenominator</span>
+            <input
+              className="mono"
+              type="number"
+              min={PLASMA_MIN_PRICE_CHANGE_DENOMINATOR}
+              max={PLASMA_MAX_PRICE_CHANGE_DENOMINATOR}
+              step={1}
+              value={plasmaVariables.priceChangeDenominator}
+              onChange={(event) => updateVariable("priceChangeDenominator", Number(event.target.value))}
+            />
+            <small>Integer in [1, 100] (protocol default: 20).</small>
+          </label>
+        </div>
+      ) : (
+        <div className="plasmaNote">
+          Using protocol defaults (20 TPS cap / 5 TPS fused target / 5 TPS PoW target). <code className="mono">PlasmaConfig.Variables</code>{" "}
+          will be omitted from <code className="mono">genesis.json</code> so existing genesis hashes and legacy <code className="mono">go-zenon</code>{" "}
+          compatibility remain untouched.
+        </div>
+      )}
+
+      {plasmaVariables && !dynamicPlasmaActive ? (
+        <div className="chainNotice" role="alert">
+          <AlertTriangle size={18} />
+          <span>
+            Custom Dynamic Plasma variables are configured, but the <code className="mono">dynamic-plasma</code> spork (
+            <code className="mono">0000...0002</code>) is not activated in Sporks below. Activate it so these limits take effect on-chain.
+          </span>
+        </div>
+      ) : null}
+
+      {validationErrors.length ? <div className="alert">{validationErrors.join("; ")}</div> : null}
+
+      <p className="plasmaCompatNote mutedText">
+        Custom <code className="mono">PlasmaConfig.Variables</code> in <code className="mono">genesis.json</code> requires{" "}
+        <code className="mono">go-zenon-v1</code> (PR #149+). Nodes write these values to <code className="mono">PlasmaContract[0x03]</code> at
+        height 1 and enforce them once <code className="mono">DynamicPlasmaSpork</code> activates.
+      </p>
+    </section>
   );
 }
 

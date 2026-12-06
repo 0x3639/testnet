@@ -1,3 +1,4 @@
+import { normalizePlasmaVariables } from "../../shared/plasma";
 import type { PublicNetworkSettings, RepoPolicyInfo } from "../../shared/types";
 
 export function download(path: string): void {
@@ -69,7 +70,8 @@ export function settingsKey(settings: PublicNetworkSettings): string {
     seeders: settings.seeders.filter(Boolean),
     bootstrapPeers: settings.bootstrapPeers.filter(Boolean),
     sporks: settings.sporks,
-    genesisFunds: settings.genesisFunds
+    genesisFunds: settings.genesisFunds,
+    plasmaVariables: normalizePlasmaVariables(settings.plasmaVariables) ?? null
   });
 }
 

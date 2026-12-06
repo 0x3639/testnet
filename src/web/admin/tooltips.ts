@@ -11,6 +11,7 @@ export const TIPS = {
   "network.genesis": "Chain identifier and genesis time are baked into genesis.json. Changing them after launch means a relaunch — every node wipes and restarts from the new genesis.",
   "network.genesisTime": "The moment pillars begin producing momentums. Set it far enough out for all operators to bootstrap first.",
   "network.minPillars": "Finalize is blocked until at least the minimum number of pillars have registered.",
+  "network.plasma": "Overrides Dynamic Plasma throughput limits in genesis.json (PlasmaConfig.Variables, requires go-zenon-v1 PR #149+). Default 20 TPS omits PlasmaConfig.Variables completely so legacy go-zenon compatibility is preserved.",
   "network.release": "Which go-zenon build nodes install. Empty commit pins are resolved to the ref's current commit at publish time, so every release is immutable.",
   "network.commitPin": "Optional. Full 40-character hash. Nodes refuse to start a binary whose embedded revision differs from the pin.",
   "network.applyAt": "Optional. All nodes switch to the new release at this moment instead of immediately — use it to coordinate upgrades.",

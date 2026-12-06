@@ -13,6 +13,7 @@ import {
 } from "./constants.js";
 import { duplicateSporkIds } from "./settings.js";
 import { stableHashHex } from "./crypto.js";
+import { plasmaVariablesErrors } from "../shared/plasma.js";
 import type { AppState, NetworkSettings, PillarRecord, PublicPillar, ReadinessCheck } from "../shared/types.js";
 
 function units(amount: number): number {
@@ -142,7 +143,18 @@ export function buildGenesis(settings: NetworkSettings, pillars: PillarRecord[])
         ...genesisFunds
           .filter((fund) => fund.fusedQsr > 0)
           .map((fund) => fusion(fund.address, fund.address, `fund:${fund.address}`, units(fund.fusedQsr)))
-      ]
+      ],
+      ...(settings.plasmaVariables
+        ? {
+            Variables: {
+              MaxBasePlasmaInMomentum: settings.plasmaVariables.maxBasePlasmaInMomentum,
+              FusedPlasmaTarget: settings.plasmaVariables.fusedPlasmaTarget,
+              PowPlasmaTarget: settings.plasmaVariables.powPlasmaTarget,
+              MaxPriceChangePercent: settings.plasmaVariables.maxPriceChangePercent,
+              PriceChangeDenominator: settings.plasmaVariables.priceChangeDenominator
+            }
+          }
+        : {})
     },
     SporkConfig: {
       Sporks: settings.sporks.map((spork) => ({
@@ -280,6 +292,9 @@ export function finalizeBlockers(state: Pick<AppState, "settings" | "pillars">, 
   const duplicates = duplicateSporkIds(state.settings.sporks);
   if (duplicates.length) {
     blockers.push(`duplicate spork ID${duplicates.length > 1 ? "s" : ""} ${duplicates.join(", ")}; nodes store sporks by ID, so fix the list in Network`);
+  }
+  for (const error of plasmaVariablesErrors(state.settings.plasmaVariables)) {
+    blockers.push(error);
   }
   return blockers;
 }

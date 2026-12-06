@@ -12,9 +12,9 @@ import { buildPillarPackage, buildSeedNodePackage, buildSporkPackage } from "./p
 import { enodeFromPublicKey, multiaddrFromEnode, multiaddrFromPublicKey } from "./libp2p.js";
 import { bootstrapInstallScript } from "./bootstrap-script.js";
 import { resolveGitRef } from "./git-refs.js";
-import { duplicateSporkIds, genesisSettingsKey, publishInputsKey, settingsSnapshot } from "./settings.js";
+import { applyAdminSettings, createSettingsSchema, publishInputsKey, settingsSnapshot } from "./settings.js";
 import { AttemptLimiter } from "./rate-limit.js";
-import { checkCommit, checkGitRef, checkRepoUrl, loadRepoPolicy, redactUrl, releasePolicyErrors } from "./repo-policy.js";
+import { loadRepoPolicy, redactUrl, releasePolicyErrors } from "./repo-policy.js";
 import { isPublicIp, probeSeedNode, validateSeedNodeIp } from "./seeders.js";
 import { DEFAULT_DEPLOYMENT_REPO, DEFAULT_GO_ZENON_REPO, readState, updateState } from "./storage.js";
 import { createWallet, toStoredWallet } from "./wallets.js";
@@ -70,41 +70,6 @@ const loginSchema = z.object({
   password: z.string().min(1).max(PASSWORD_MAX_LENGTH)
 });
 
-// Values that end up as arguments to `git clone` and the deployment script on operator nodes.
-const repoUrlSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(300)
-  .superRefine((value, context) => {
-    const check = checkRepoUrl(value, REPO_POLICY);
-    if (!check.ok) context.addIssue({ code: z.ZodIssueCode.custom, message: check.reason });
-  });
-const gitRefSchema = z
-  .string()
-  .trim()
-  .min(1)
-  .max(160)
-  .superRefine((value, context) => {
-    const check = checkGitRef(value);
-    if (!check.ok) context.addIssue({ code: z.ZodIssueCode.custom, message: check.reason });
-  });
-const gitCommitSchema = z
-  .string()
-  .trim()
-  .transform((value) => value.toLowerCase())
-  .superRefine((value, context) => {
-    const check = checkCommit(value);
-    if (!check.ok) context.addIssue({ code: z.ZodIssueCode.custom, message: check.reason });
-  });
-const optionalCommitSchema = z
-  .string()
-  .trim()
-  .max(80)
-  .optional()
-  .transform((value) => value || undefined)
-  .pipe(gitCommitSchema.optional());
-
 const nodeNameSchema = z
   .string()
   .trim()
@@ -147,47 +112,7 @@ const accountPasswordSchema = z.object({
   password: passwordSchema
 });
 
-const settingsSchema = z.object({
-  chainIdentifier: z.number().int().positive(),
-  extraData: z.string().min(1).max(240),
-  expectedPillars: z.number().int().min(1).max(100),
-  minPillars: z.number().int().min(1).max(100),
-  genesisTimestampSec: z.number().int().positive(),
-  releaseApplyAtSec: z.number().int().positive().optional(),
-  goZenonRepo: repoUrlSchema,
-  goZenonRef: gitRefSchema,
-  goZenonCommit: optionalCommitSchema,
-  deploymentRepo: repoUrlSchema,
-  deploymentRef: gitRefSchema,
-  deploymentCommit: optionalCommitSchema,
-  wipeDataOnPublish: z.boolean().default(false),
-  seeders: z.array(z.string().trim().min(1)).max(100),
-  bootstrapPeers: z.array(z.string().trim().min(1)).max(100).optional(),
-  sporks: z
-    .array(
-      z.object({
-        id: z.string().regex(/^[0-9a-fA-F]{64}$/),
-        name: z.string().min(1).max(80),
-        description: z.string().max(400),
-        activated: z.boolean(),
-        enforcementHeight: z.number().int().min(0)
-      })
-    )
-    .refine((sporks) => duplicateSporkIds(sporks).length === 0, {
-      message: "Spork IDs must be unique; go-zenon stores sporks by ID, so a duplicate would overwrite the other record"
-    }),
-  genesisFunds: z
-    .array(
-      z.object({
-        address: z.string().trim().regex(/^z1[0-9a-z]{38}$/, "Address must be a z1... Zenon address"),
-        znn: z.number().int().min(0),
-        qsr: z.number().int().min(0),
-        fusedQsr: z.number().int().min(0)
-      })
-    )
-    .max(100)
-    .optional()
-});
+const settingsSchema = createSettingsSchema(REPO_POLICY);
 
 const seedNodeProbeSchema = z.object({
   ip: z
@@ -1118,22 +1043,10 @@ async function main() {
     }
 
     const settings = await updateState((state) => {
-      const beforeGenesisSettings = genesisSettingsKey(state.settings);
       const bootstrapPeers =
         parsed.data.bootstrapPeers ??
         uniqueStrings([...(state.settings.bootstrapPeers ?? []), ...parsed.data.seeders.map((seeder) => multiaddrFromEnode(seeder))]);
-      state.settings = {
-        ...state.settings,
-        ...parsed.data,
-        minPillars: Math.min(parsed.data.minPillars, parsed.data.expectedPillars),
-        goZenonCommit: parsed.data.goZenonCommit || undefined,
-        deploymentCommit: parsed.data.deploymentCommit || undefined,
-        bootstrapPeers,
-        genesisFunds: parsed.data.genesisFunds ?? state.settings.genesisFunds
-      };
-      if (genesisSettingsKey(state.settings) !== beforeGenesisSettings) {
-        state.finalizedGenesis = undefined;
-      }
+      applyAdminSettings(state, parsed.data, bootstrapPeers);
       return publicSettings(state.settings);
     });
     response.json({ settings });
