@@ -52,7 +52,7 @@ describe("generated bootstrap script", { skip: !hasBash && "bash not available" 
     helpersPath = path.join(root, "helpers.sh");
     writeFileSync(
       helpersPath,
-      ["verify_gate_active", "checkout_pinned", "write_expected_commit", "binary_fingerprint", "quarantine_binary", "record_install_failure", "verify_znnd_build", "fetch_artifact"]
+      ["verify_gate_active", "checkout_pinned", "write_expected_commit", "binary_fingerprint", "quarantine_binary", "record_install_failure", "verify_znnd_build", "fetch_artifact", "report_status"]
         .map((name) => bashFunction(agent, name))
         .join("\n")
     );
@@ -258,6 +258,60 @@ describe("generated bootstrap script", { skip: !hasBash && "bash not available" 
       assert.equal(readFileSync(dest, "utf8").trim(), '{"ok":true}');
     });
 
+    it("report_status reports the installed release from install-state.json rather than echoing an unapplied manifest", () => {
+      const statusFile = path.join(state, "status.json");
+      const manifest = JSON.stringify({
+        eventId: "evt-new",
+        goZenon: { repoUrl: "https://github.com/0x3639/go-zenon-v1.git", ref: "dev", commit: GOOD }
+      });
+      const stubReport = (body: string) =>
+        runHelpers(
+          `BASE_URL=https://builder.example.test; ZNN_BOOTSTRAP_TOKEN=tok; STATUS_FILE=${JSON.stringify(statusFile)}; rpc() { echo '{}'; }; curl() { return 0; }; journalctl() { return 0; }; ${body}`
+        );
+
+      // Node is still on OTHER while a new release GOOD is waiting to apply.
+      writeFileSync(
+        path.join(state, "install-state.json"),
+        JSON.stringify({
+          goZenon: { repoUrl: "https://github.com/0x3639/go-zenon-v1.git", ref: "main", commit: OTHER },
+          verifiedCommit: OTHER
+        })
+      );
+      let res = stubReport(`report_status ${JSON.stringify(manifest)} true`);
+      assert.equal(res.status, 0, res.out);
+      let payload = JSON.parse(readFileSync(statusFile, "utf8"));
+      assert.equal(payload.eventId, "evt-new");
+      assert.equal(payload.node.waitingForRelease, true);
+      assert.equal(payload.node.installedRef, "main");
+      assert.equal(payload.node.installedCommit, OTHER);
+
+      // After a verification failure clears install-state.json, nothing is claimed installed.
+      writeFileSync(
+        path.join(state, "install-state.json"),
+        JSON.stringify({ failedKey: "k", eventId: "evt-new", lastError: "commit mismatch" })
+      );
+      res = stubReport(`report_status ${JSON.stringify(manifest)} false`);
+      assert.equal(res.status, 0, res.out);
+      payload = JSON.parse(readFileSync(statusFile, "utf8"));
+      assert.equal(payload.node.installedRef, "");
+      assert.equal(payload.node.installedCommit, "");
+      assert.equal(payload.node.lastError, "commit mismatch");
+
+      // Once GOOD is installed and verified, report_status reports GOOD and dev.
+      writeFileSync(
+        path.join(state, "install-state.json"),
+        JSON.stringify({
+          goZenon: { repoUrl: "https://github.com/0x3639/go-zenon-v1.git", ref: "dev", commit: GOOD },
+          verifiedCommit: GOOD
+        })
+      );
+      res = stubReport(`report_status ${JSON.stringify(manifest)} false`);
+      assert.equal(res.status, 0, res.out);
+      payload = JSON.parse(readFileSync(statusFile, "utf8"));
+      assert.equal(payload.node.installedRef, "dev");
+      assert.equal(payload.node.installedCommit, GOOD);
+    });
+
     describe("checkout_pinned", { skip: !hasGit && "git not available" }, () => {
       function git(cwd: string, ...args: string[]): string {
         // Disable signing and hooks so a developer's global git config (e.g. gpg-signed commits
@@ -337,6 +391,7 @@ describe("generated bootstrap script", { skip: !hasBash && "bash not available" 
         // Simulate zenon.sh: clone the local checkout by branch name and build inside it.
         const clone = path.join(root, "go-build");
         git(root, "clone", "-q", "-b", "pinned", `file://${dest}`, clone);
+        rmSync(path.join(bin, "znnd"), { force: true });
         const build = spawnSync("go", ["build", "-o", path.join(bin, "znnd"), "."], { cwd: clone, encoding: "utf8", env: { ...process.env, GOFLAGS: "-mod=mod", GOTOOLCHAIN: "local" } });
         assert.equal(build.status, 0, build.stderr);
         // Point the verifier at the real toolchain and binary.

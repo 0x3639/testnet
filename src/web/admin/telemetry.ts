@@ -1,4 +1,7 @@
 import type { AdminOverview, PublicNodeStatus } from "../../shared/types";
+import { repoShortName } from "../shared/format";
+
+const COMMIT_HASH_PATTERN = /^[0-9a-f]{7,40}$/i;
 
 export type TelemetryNode = {
   id: string;
@@ -71,6 +74,88 @@ export function formatClockSkew(node: TelemetryNode): string {
 export function shortCommit(value?: string): string {
   if (!value) return "-";
   return value.length > 12 ? `${value.slice(0, 12)}...` : value;
+}
+
+export function isCommitHash(value?: string): value is string {
+  return Boolean(value && COMMIT_HASH_PATTERN.test(value.trim()));
+}
+
+/**
+ * The node's git commit for display. Prefers a real hex commit reported by the znnd process; when
+ * the binary reports a placeholder (such as go-zenon-v1's "clean-room" without -ldflags), falls
+ * back to the bootstrap agent's verified commit when not waiting or errored.
+ */
+export function nodeCommit(node: TelemetryNode): string | undefined {
+  const latest = node.nodeStatus?.latest;
+  if (!latest) return undefined;
+  const processCommit = latest.process?.commit?.trim();
+  if (isCommitHash(processCommit)) return processCommit;
+  const installedCommit = latest.node?.installedCommit?.trim();
+  if (!latest.node?.waitingForRelease && !latest.node?.lastError && isCommitHash(installedCommit)) {
+    return installedCommit;
+  }
+  return processCommit || undefined;
+}
+
+/**
+ * True when the node is running the expected commit. Prefers a real hex commit from stats.processInfo
+ * and falls back to the agent's verified installedCommit only when the service is active and neither
+ * waiting nor errored (so older agents that echo the manifest never falsely mark an upgrade done).
+ */
+export function nodeMatchesCommit(node: TelemetryNode, expectedCommit?: string): boolean {
+  const expected = expectedCommit?.trim().toLowerCase();
+  if (!expected) return false;
+  const latest = node.nodeStatus?.latest;
+  if (!latest) return false;
+  const processCommit = latest.process?.commit?.trim().toLowerCase();
+  if (isCommitHash(processCommit)) {
+    return processCommit.startsWith(expected) || expected.startsWith(processCommit);
+  }
+  const installedCommit = latest.node?.installedCommit?.trim().toLowerCase();
+  if (
+    latest.node?.serviceActive === true &&
+    !latest.node?.waitingForRelease &&
+    !latest.node?.lastError &&
+    isCommitHash(installedCommit)
+  ) {
+    return installedCommit.startsWith(expected) || expected.startsWith(installedCommit);
+  }
+  return false;
+}
+
+/** Concise version + branch/tag label for the Node Status table. */
+export function nodeVersionLabel(node: TelemetryNode): string {
+  const latest = node.nodeStatus?.latest;
+  if (!latest) return "-";
+  if (latest.node?.waitingForRelease) return "waiting";
+  const version = latest.process?.version?.trim() || "";
+  const ref = (!latest.node?.lastError ? latest.node?.installedRef?.trim() : "") || "";
+  if (version && ref && version.toLowerCase() !== ref.toLowerCase()) {
+    return `${version} · ${ref}`;
+  }
+  return version || ref || "-";
+}
+
+/** Full build provenance tooltip for the Version cell. */
+export function nodeBuildTitle(node: TelemetryNode): string | undefined {
+  const latest = node.nodeStatus?.latest;
+  if (!latest || latest.node?.waitingForRelease) return undefined;
+  const parts: string[] = [];
+  if (!latest.node?.lastError && latest.node?.installedRepo) {
+    parts.push(repoShortName(latest.node.installedRepo));
+  }
+  const ref = !latest.node?.lastError ? latest.node?.installedRef?.trim() : undefined;
+  const commit = nodeCommit(node);
+  if (ref && commit) {
+    parts.push(`${ref} @ ${commit}`);
+  } else if (ref) {
+    parts.push(ref);
+  } else if (commit) {
+    parts.push(commit);
+  }
+  const version = latest.process?.version?.trim();
+  if (version) parts.push(`version ${version}`);
+  return parts.length ? parts.join(" · ") : undefined;
 }
 
 export function nodeHealth(node: TelemetryNode, now = Date.now()): NodeHealth {

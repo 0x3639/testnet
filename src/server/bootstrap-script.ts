@@ -635,15 +635,16 @@ report_status() {
 
   if [[ -n "$manifest" ]]; then
     event_id="$(printf '%s' "$manifest" | jq -r '.eventId')"
-    go_repo="$(printf '%s' "$manifest" | jq -r '.goZenon.repoUrl')"
-    go_ref="$(printf '%s' "$manifest" | jq -r '.goZenon.ref')"
-    go_commit="$(printf '%s' "$manifest" | jq -r '.goZenon.commit // empty')"
   else
     event_id="waiting-for-release"
-    go_repo=""
-    go_ref=""
-    go_commit=""
   fi
+
+  # Report the release actually installed and verified on disk rather than echoing the published
+  # manifest, so a node waiting for applyAt or recovering from a failed install never claims to
+  # run a release it has not applied yet.
+  go_repo="$(jq -r '.goZenon.repoUrl // empty' "$INSTALL_STATE_FILE" 2>/dev/null || true)"
+  go_ref="$(jq -r '.goZenon.ref // empty' "$INSTALL_STATE_FILE" 2>/dev/null || true)"
+  go_commit="$(jq -r '(.verifiedCommit | select(type == "string" and length > 0)) // (.goZenon.commit | select(type == "string" and length > 0)) // empty' "$INSTALL_STATE_FILE" 2>/dev/null || true)"
 
   last_error="$(jq -r '.lastError // empty' "$INSTALL_STATE_FILE" 2>/dev/null || true)"
   sync_json="$(rpc stats.syncInfo || echo '{}')"

@@ -12,7 +12,10 @@ import {
   formatAge,
   formatClockSkew,
   heightLag,
+  nodeBuildTitle,
+  nodeCommit,
   nodeHealth,
+  nodeVersionLabel,
   shortCommit,
   syncStateLabel,
   type TelemetryNode
@@ -76,7 +79,8 @@ function NodeStatusPanel({
               const latest = node.nodeStatus?.latest;
               const health = nodeHealth(node);
               const recentLogs = latest?.logs?.recent?.join(" | ") ?? "";
-              const processCommit = latest?.process?.commit || latest?.node?.installedCommit;
+              const processCommit = nodeCommit(node);
+              const buildTitle = nodeBuildTitle(node);
               return (
                 <tr key={node.id}>
                   <td>{node.name}</td>
@@ -92,7 +96,9 @@ function NodeStatusPanel({
                   <td className="mono">{heightLag(node)}</td>
                   {detailed ? <td>{syncStateLabel(latest?.sync?.state)}</td> : null}
                   <td className="mono">{latest?.network?.peerCount ?? "-"}</td>
-                  <td className="mono">{latest?.node?.waitingForRelease ? "waiting" : latest?.process?.version ?? latest?.node?.installedRef ?? "-"}</td>
+                  <td className="mono" title={buildTitle}>
+                    {nodeVersionLabel(node)}
+                  </td>
                   {detailed ? (
                     <td className="mono" title={processCommit || undefined}>
                       {shortCommit(processCommit)}

@@ -1,6 +1,6 @@
 import type { AdminOverview, PublicNetworkSettings, ReleaseTarget } from "../../shared/types";
 import type { SectionId } from "./sections";
-import { isOnline, telemetryNodes } from "./telemetry";
+import { isOnline, nodeMatchesCommit, telemetryNodes } from "./telemetry";
 
 export type PlaybookId = "launch" | "relaunch" | "change";
 export const PLAYBOOK_IDS: readonly PlaybookId[] = ["launch", "relaunch", "change"];
@@ -83,7 +83,7 @@ function upgradePending(input: PlaybookInput): boolean {
   const expected = input.overview.published?.release?.goZenon.commit?.toLowerCase();
   const nodes = allNodes(input);
   if (!expected || nodes.length === 0) return false;
-  return !nodes.every((node) => (node.nodeStatus?.latest?.process?.commit ?? "").toLowerCase().startsWith(expected));
+  return !nodes.every((node) => nodeMatchesCommit(node, expected));
 }
 
 const offlineCount = (input: PlaybookInput) => allNodes(input).filter((node) => !isOnline(node, input.now ?? Date.now())).length;
@@ -257,7 +257,7 @@ export const PLAYBOOKS: Record<PlaybookId, PlaybookDefinition> = {
           const nodes = allNodes(i);
           if (nodes.length === 0) return "no nodes registered yet";
           const expected = i.overview.published.release.goZenon.commit.toLowerCase();
-          const behind = nodes.filter((node) => !(node.nodeStatus?.latest?.process?.commit ?? "").toLowerCase().startsWith(expected)).length;
+          const behind = nodes.filter((node) => !nodeMatchesCommit(node, expected)).length;
           return `${behind} of ${nodes.length} node${nodes.length === 1 ? "" : "s"} still on the previous build`;
         }
       }
