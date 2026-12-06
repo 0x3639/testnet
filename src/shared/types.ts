@@ -428,6 +428,7 @@ export interface ChainActivitySnapshot {
     txPerMinute: number;
     txPerSecond: number;
     peakTxInMomentum: number;
+    peakTxPerSecond: number;
     nonEmptyMomentums: number;
     detailedWindowMomentums: number;
     fusedBasePlasmaWindow: number;

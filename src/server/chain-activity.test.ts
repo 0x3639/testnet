@@ -79,6 +79,46 @@ test("coalesceHeights groups contiguous heights and caps ranges", () => {
     { height: 15, count: 4 },
     { height: 19, count: 2 }
   ]);
+
+  // Under high-TPS bursts (1,000 blocks/momentum), caps both total and per-range block budgets
+  // while still fetching at least the newest burst momentum on its own.
+  const highTpsCounts = new Map([
+    [500, 1_000],
+    [499, 1_000],
+    [498, 1_000],
+    [497, 1_000]
+  ]);
+  assert.deepEqual(coalesceHeights([500, 499, 498, 497], 12, 3, 5, highTpsCounts, 1_200, 2_500), [
+    { height: 499, count: 1 },
+    { height: 500, count: 1 }
+  ]);
+
+  const hugeSingle = new Map([
+    [600, 3_000],
+    [599, 500]
+  ]);
+  assert.deepEqual(coalesceHeights([600, 599], 12, 3, 5, hugeSingle, 1_200, 2_500), [{ height: 600, count: 1 }]);
+
+  // An older momentum that exceeds maxBlocksPerRange is excluded even when total blocks fit.
+  const olderOversized = new Map([
+    [600, 100],
+    [599, 2_000]
+  ]);
+  assert.deepEqual(coalesceHeights([600, 599], 12, 3, 5, olderOversized, 1_200, 2_500), [{ height: 600, count: 1 }]);
+
+  // Moderate traffic (200 blocks/momentum) batches up to 3 momentums (600 blocks) per call.
+  const twentyTpsCounts = new Map([
+    [10, 200],
+    [9, 200],
+    [8, 200],
+    [7, 200],
+    [6, 200],
+    [5, 200]
+  ]);
+  assert.deepEqual(coalesceHeights([10, 9, 8, 7, 6, 5], 12, 3, 5, twentyTpsCounts, 1_200, 2_500), [
+    { height: 5, count: 3 },
+    { height: 8, count: 3 }
+  ]);
 });
 
 test("parseWholeTokens converts big-integer base units safely", () => {
@@ -255,6 +295,7 @@ test("aggregateChainActivity computes cadence, dynamic plasma, pillar health, sp
 
   assert.equal(snap.activity?.txCountWindow, 3);
   assert.equal(snap.activity?.peakTxInMomentum, 2);
+  assert.equal(snap.activity?.peakTxPerSecond, 0.2);
   assert.equal(snap.activity?.nonEmptyMomentums, 2);
   assert.equal(snap.activity?.fusedBasePlasmaWindow, 42_000);
   assert.equal(snap.activity?.powBasePlasmaWindow, 52_500);

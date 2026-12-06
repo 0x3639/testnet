@@ -9,6 +9,7 @@ import {
   formatDurationSeconds,
   formatMultiplier,
   formatTokenAmount,
+  formatTps,
   knownAddressLabel,
   pillarColor
 } from "./chainCharts";
@@ -45,6 +46,17 @@ test("number, multiplier, duration, and token amount formatters", () => {
   assert.equal(formatTokenAmount("10000000000", 8), "100");
   assert.equal(formatTokenAmount("125000000", 8), "1.25");
   assert.equal(formatTokenAmount("100050000", 8), "1.0005");
+
+  assert.equal(formatTps(0), "0");
+  assert.equal(formatTps(0.004), "<0.01");
+  assert.equal(formatTps(0.04), "0.04");
+  assert.equal(formatTps(0.2), "0.2");
+  assert.equal(formatTps(20), "20");
+  assert.equal(formatTps(20.5), "20.5");
+  assert.equal(formatTps(100), "100");
+  assert.equal(formatTps(123.4), "123.4");
+  assert.equal(formatTps(1000.1), "1,000.1");
+  assert.equal(formatTps(1200), "1,200");
 });
 
 test("knownAddressLabel identifies embedded contracts and pillarColor is deterministic", () => {

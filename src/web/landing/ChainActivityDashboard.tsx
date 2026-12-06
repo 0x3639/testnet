@@ -12,6 +12,7 @@ import {
   formatDurationSeconds,
   formatMultiplier,
   formatTokenAmount,
+  formatTps,
   formatUtcTimeShort,
   knownAddressLabel,
   pillarColor
@@ -274,6 +275,8 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
 
   const hoveredPoint = hoverIndex !== null ? series[hoverIndex] : undefined;
   const windowMinutes = Math.max(1, Math.round(cadence.windowDurationSec / 60));
+  const targetIntervalSec = cadence.targetIntervalSec || 10;
+  const peakTps = activity.peakTxPerSecond ?? txGeometry.maxTx / targetIntervalSec;
 
   return (
     <article className="panel chainCard">
@@ -286,7 +289,9 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
           {hoveredPoint ? (
             <>
               <span>#{hoveredPoint.height.toLocaleString("en-US")}</span>
-              <span className="toneOk">{hoveredPoint.txCount} tx</span>
+              <span className="toneOk">
+                {hoveredPoint.txCount.toLocaleString("en-US")} tx ({formatTps(hoveredPoint.txCount / targetIntervalSec)} TPS)
+              </span>
               <span className={hoveredPoint.intervalSec !== null && hoveredPoint.intervalSec > 12 ? "toneWarn" : "mutedText"}>
                 {hoveredPoint.intervalSec !== null ? `${hoveredPoint.intervalSec}s` : "—"}
               </span>
@@ -316,13 +321,15 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
       <div className="dualChartWrap" onMouseLeave={() => setHoverIndex(null)}>
         <div className="subChartLabel">
           <span className="ledger">Account Blocks / Momentum</span>
-          <span className="mono mutedText">peak {txGeometry.maxTx}</span>
+          <span className="mono mutedText">
+            peak {txGeometry.maxTx.toLocaleString("en-US")} ({formatTps(peakTps)} TPS)
+          </span>
         </div>
         <svg viewBox={`0 0 ${width} ${txHeight}`} className="chainSvg" role="img" aria-label="Transactions per momentum over recent window">
           <line x1={40} x2={width - 12} y1={txGeometry.baselineY} y2={txGeometry.baselineY} stroke="rgba(49, 55, 53, 0.85)" strokeWidth={1} />
           <line x1={40} x2={width - 12} y1={12} y2={12} stroke="rgba(49, 55, 53, 0.45)" strokeDasharray="3 4" strokeWidth={1} />
           <text x={34} y={16} textAnchor="end" className="svgAxisLabel">
-            {txGeometry.maxTx > 0 ? txGeometry.maxTx : 1}
+            {txGeometry.maxTx >= 10_000 ? formatCompactNumber(txGeometry.maxTx) : txGeometry.maxTx > 0 ? txGeometry.maxTx : 1}
           </text>
           <text x={34} y={txGeometry.baselineY + 3} textAnchor="end" className="svgAxisLabel">
             0
@@ -918,7 +925,8 @@ export function ChainActivityDashboard() {
               </div>
               <strong className="mono">{(activity?.txCountWindow ?? 0).toLocaleString("en-US")}</strong>
               <small>
-                {(activity?.txPerMinute ?? 0).toFixed(1)}/min · peak {activity?.peakTxInMomentum ?? 0}/momentum
+                {(activity?.txPerMinute ?? 0).toFixed(1)}/min · peak {(activity?.peakTxInMomentum ?? 0).toLocaleString("en-US")} (
+                {formatTps(activity?.peakTxPerSecond ?? (activity?.peakTxInMomentum ?? 0) / (cadence?.targetIntervalSec || 10))} TPS)
               </small>
             </div>
 
