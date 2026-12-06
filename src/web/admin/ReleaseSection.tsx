@@ -28,7 +28,12 @@ function PublishedArtifacts({ published }: { published: PublishedArtifactsInfo }
           </span>
           {published.genesisStartAt ? <span className="mono mutedText">genesis {formatUtc(published.genesisStartAt)}</span> : null}
           {published.actions?.applyAt ? <span className="statusPill warn">Apply {formatUtc(published.actions.applyAt)}</span> : null}
-          {published.release ? <span className="mono mutedText">{published.release.goZenon.ref}</span> : null}
+          {published.release ? (
+            <span className="mono mutedText" title={published.release.goZenon.commit || undefined}>
+              {published.release.goZenon.ref}
+              {published.release.goZenon.commit ? ` @ ${published.release.goZenon.commit.slice(0, 8)}` : ""}
+            </span>
+          ) : null}
           {published.actions?.wipeData ? <span className="statusPill warn">Wipe data</span> : null}
         </div>
       </div>

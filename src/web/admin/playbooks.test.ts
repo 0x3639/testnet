@@ -236,6 +236,43 @@ describe("change playbook", () => {
     e = evaluatePlaybook("change", input(applied, { draft }));
     assert.equal(e.currentIndex, 0, "idle again once every node runs the published build");
   });
+
+  it("recognizes verified installedCommit when znnd reports a placeholder process.commit like clean-room", () => {
+    const targetCommit = "06747f3a51351b8f2ce5d9df9b8f2dd3e3845744";
+    const v1Draft = settings({ goZenonRepo: "https://github.com/0x3639/go-zenon-v1.git", goZenonRef: "dev" });
+    const v1Published = {
+      ...published,
+      release: {
+        ...published.release,
+        goZenon: { repoUrl: "https://github.com/0x3639/go-zenon-v1.git", ref: "dev", commit: targetCommit }
+      }
+    };
+    const makeV1Pillar = (installedCommit: string, extraNode: Record<string, unknown> = {}): PublicPillar => ({
+      ...pillar("p1", true, "clean-room"),
+      nodeStatus: {
+        latest: {
+          receivedAt: new Date(NOW - 10_000).toISOString(),
+          sync: { state: 2 },
+          node: { serviceActive: true, installedRef: "dev", installedCommit, ...extraNode },
+          process: { version: "0.0.1-v1", commit: "clean-room" }
+        },
+        historyCount: 1
+      }
+    });
+
+    const pending = overview({ settings: v1Draft, published: v1Published, pillars: [makeV1Pillar("1".repeat(40))] });
+    let e = evaluatePlaybook("change", input(pending, { draft: v1Draft }));
+    assert.equal(e.steps[4].state, "current");
+    assert.match(e.current?.reason ?? "", /1 of 1 node still on the previous build/);
+
+    const waiting = overview({ settings: v1Draft, published: v1Published, pillars: [makeV1Pillar(targetCommit, { waitingForRelease: true })] });
+    e = evaluatePlaybook("change", input(waiting, { draft: v1Draft }));
+    assert.equal(e.steps[4].state, "current");
+
+    const applied = overview({ settings: v1Draft, published: v1Published, pillars: [makeV1Pillar(targetCommit)] });
+    e = evaluatePlaybook("change", input(applied, { draft: v1Draft }));
+    assert.equal(e.currentIndex, 0, "idle again once every node verifies the published commit");
+  });
 });
 
 describe("parsePlaybookId", () => {
