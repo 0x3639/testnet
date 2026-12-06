@@ -290,8 +290,7 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
             <>
               <span>#{hoveredPoint.height.toLocaleString("en-US")}</span>
               <span className="toneOk">
-                {hoveredPoint.txCount.toLocaleString("en-US")} tx
-                {hoveredPoint.txCount > 0 ? ` (${formatTps(hoveredPoint.txCount / targetIntervalSec)} TPS)` : ""}
+                {hoveredPoint.txCount.toLocaleString("en-US")} tx ({formatTps(hoveredPoint.txCount / targetIntervalSec)} TPS)
               </span>
               <span className={hoveredPoint.intervalSec !== null && hoveredPoint.intervalSec > 12 ? "toneWarn" : "mutedText"}>
                 {hoveredPoint.intervalSec !== null ? `${hoveredPoint.intervalSec}s` : "—"}

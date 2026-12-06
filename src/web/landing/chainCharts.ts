@@ -69,7 +69,7 @@ export function formatTps(tps: number): string {
   if (tps < 0.01) return "<0.01";
   if (tps < 1) return tps.toFixed(2).replace(/0$/, "");
   if (Math.abs(tps - Math.round(tps)) < 0.05) return Math.round(tps).toLocaleString("en-US");
-  return tps.toFixed(1);
+  return tps.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
 export function formatDurationSeconds(seconds: number): string {

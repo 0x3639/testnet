@@ -55,6 +55,7 @@ test("number, multiplier, duration, and token amount formatters", () => {
   assert.equal(formatTps(20.5), "20.5");
   assert.equal(formatTps(100), "100");
   assert.equal(formatTps(123.4), "123.4");
+  assert.equal(formatTps(1000.1), "1,000.1");
   assert.equal(formatTps(1200), "1,200");
 });
 

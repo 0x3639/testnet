@@ -99,6 +99,13 @@ test("coalesceHeights groups contiguous heights and caps ranges", () => {
   ]);
   assert.deepEqual(coalesceHeights([600, 599], 12, 3, 5, hugeSingle, 1_200, 2_500), [{ height: 600, count: 1 }]);
 
+  // An older momentum that exceeds maxBlocksPerRange is excluded even when total blocks fit.
+  const olderOversized = new Map([
+    [600, 100],
+    [599, 2_000]
+  ]);
+  assert.deepEqual(coalesceHeights([600, 599], 12, 3, 5, olderOversized, 1_200, 2_500), [{ height: 600, count: 1 }]);
+
   // Moderate traffic (200 blocks/momentum) batches up to 3 momentums (600 blocks) per call.
   const twentyTpsCounts = new Map([
     [10, 200],

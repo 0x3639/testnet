@@ -266,8 +266,9 @@ export function coalesceHeights(
   for (const height of uniqueDescending) {
     if (selected.length >= maxHeights) break;
     const blocks = Math.max(0, blockCounts?.get(height) ?? 0);
-    // Always include at least the newest non-empty momentum even if a single burst exceeds the budget.
-    if (blockCounts && selected.length > 0 && selectedBlocks + blocks > maxTotalBlocks) {
+    // Always include at least the newest non-empty momentum even if a single burst exceeds the budget;
+    // any older momentum must stay within both the per-range and total block budgets.
+    if (blockCounts && selected.length > 0 && (blocks > maxBlocksPerRange || selectedBlocks + blocks > maxTotalBlocks)) {
       break;
     }
     selected.push(height);
