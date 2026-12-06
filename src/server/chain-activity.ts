@@ -23,8 +23,10 @@ export const POW_DIFFICULTY_PER_PLASMA = 1_500;
 export const DYNAMIC_PLASMA_MOMENTUM_VERSION = 2;
 
 const MAX_DETAILED_NON_EMPTY = 12;
-const MAX_DETAILED_RANGE_COUNT = 10;
+const MAX_DETAILED_RANGE_COUNT = 3;
 const MAX_DETAILED_RANGES = 5;
+const MAX_DETAILED_BLOCKS_PER_RANGE = 1_200;
+const MAX_DETAILED_TOTAL_BLOCKS = 2_500;
 const MAX_RECENT_TRANSACTIONS = 15;
 const RPC_TIMEOUT_MS = 6_000;
 const CACHE_TTL_MS = 8_000;
@@ -248,27 +250,46 @@ export function coalesceHeights(
   heightsDescending: number[],
   maxHeights = MAX_DETAILED_NON_EMPTY,
   maxRangeCount = MAX_DETAILED_RANGE_COUNT,
-  maxRanges = MAX_DETAILED_RANGES
+  maxRanges = MAX_DETAILED_RANGES,
+  blockCounts?: ReadonlyMap<number, number>,
+  maxBlocksPerRange = MAX_DETAILED_BLOCKS_PER_RANGE,
+  maxTotalBlocks = MAX_DETAILED_TOTAL_BLOCKS
 ): Array<{ height: number; count: number }> {
-  const uniqueNewest = Array.from(new Set(heightsDescending.filter((height) => Number.isInteger(height) && height > 0)))
-    .sort((a, b) => b - a)
-    .slice(0, maxHeights);
+  const uniqueDescending = Array.from(new Set(heightsDescending.filter((height) => Number.isInteger(height) && height > 0))).sort(
+    (a, b) => b - a
+  );
 
-  if (uniqueNewest.length === 0) return [];
+  if (uniqueDescending.length === 0) return [];
 
-  const ascending = [...uniqueNewest].sort((a, b) => a - b);
-  const ranges: Array<{ height: number; count: number }> = [];
+  const selected: number[] = [];
+  let selectedBlocks = 0;
+  for (const height of uniqueDescending) {
+    if (selected.length >= maxHeights) break;
+    const blocks = Math.max(0, blockCounts?.get(height) ?? 0);
+    // Always include at least the newest non-empty momentum even if a single burst exceeds the budget.
+    if (blockCounts && selected.length > 0 && selectedBlocks + blocks > maxTotalBlocks) {
+      break;
+    }
+    selected.push(height);
+    selectedBlocks += blocks;
+  }
+
+  const ascending = selected.sort((a, b) => a - b);
+  const ranges: Array<{ height: number; count: number; blocks: number }> = [];
 
   for (const height of ascending) {
+    const blocks = Math.max(0, blockCounts?.get(height) ?? 0);
     const current = ranges.at(-1);
-    if (current && current.height + current.count === height && current.count < maxRangeCount) {
+    const fitsBlockBudget = !blockCounts || current === undefined || current.blocks + blocks <= maxBlocksPerRange;
+    if (current && current.height + current.count === height && current.count < maxRangeCount && fitsBlockBudget) {
       current.count += 1;
+      current.blocks += blocks;
     } else {
-      ranges.push({ height, count: 1 });
+      ranges.push({ height, count: 1, blocks });
     }
   }
 
-  return ranges.slice(-maxRanges);
+  return ranges.slice(-maxRanges).map(({ height, count }) => ({ height, count }));
 }
 
 function normalizePlasmaVariables(raw?: RpcPlasmaVariables): ChainPlasmaVariables | undefined {
@@ -511,6 +532,7 @@ export function aggregateChainActivity(raw: RawChainData, nowMs = Date.now()): C
   const effectiveDurationSec = Math.max(windowDurationSec, TARGET_MOMENTUM_INTERVAL_SEC);
   const txPerSecond = txCountWindow / effectiveDurationSec;
   const txPerMinute = txPerSecond * 60;
+  const peakTxPerSecond = peakTxInMomentum / TARGET_MOMENTUM_INTERVAL_SEC;
 
   const sporks: ChainSporkStatus[] = (raw.sporks ?? [])
     .filter((spork): spork is RpcSpork & { id: string; name: string } => Boolean(spork.id && spork.name))
@@ -694,6 +716,7 @@ export function aggregateChainActivity(raw: RawChainData, nowMs = Date.now()): C
       txPerMinute,
       txPerSecond,
       peakTxInMomentum,
+      peakTxPerSecond,
       nonEmptyMomentums,
       detailedWindowMomentums: detailedByHeight.size,
       fusedBasePlasmaWindow,
@@ -791,11 +814,16 @@ export async function fetchChainActivity(rpcUrl: string): Promise<ChainActivityS
   }
 
   const momentums = momentumsPageResult.value?.list ?? [];
-  const nonEmptyHeights = momentums
-    .filter((momentum) => Array.isArray(momentum.content) && momentum.content.length > 0 && typeof momentum.height === "number")
-    .map((momentum) => momentum.height as number);
+  const blockCounts = new Map<number, number>();
+  const nonEmptyHeights: number[] = [];
+  for (const momentum of momentums) {
+    if (Array.isArray(momentum.content) && momentum.content.length > 0 && typeof momentum.height === "number") {
+      nonEmptyHeights.push(momentum.height);
+      blockCounts.set(momentum.height, momentum.content.length);
+    }
+  }
 
-  const detailedRanges = coalesceHeights(nonEmptyHeights);
+  const detailedRanges = coalesceHeights(nonEmptyHeights, undefined, undefined, undefined, blockCounts);
   const detailedMomentums: RpcDetailedMomentum[] = [];
 
   if (detailedRanges.length > 0) {

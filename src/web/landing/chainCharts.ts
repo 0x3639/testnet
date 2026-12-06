@@ -63,6 +63,15 @@ export function formatMultiplier(rawPrice: number, scale = 1000): string {
   return `${mult.toFixed(2)}×`;
 }
 
+export function formatTps(tps: number): string {
+  if (!Number.isFinite(tps) || tps < 0) return "—";
+  if (tps === 0) return "0";
+  if (tps < 0.01) return "<0.01";
+  if (tps < 1) return tps.toFixed(2).replace(/0$/, "");
+  if (Math.abs(tps - Math.round(tps)) < 0.05) return Math.round(tps).toLocaleString("en-US");
+  return tps.toFixed(1);
+}
+
 export function formatDurationSeconds(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return "—";
   const rounded = Math.round(seconds);
