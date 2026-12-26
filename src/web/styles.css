@@ -978,6 +978,69 @@ pre {
   font-size: 0.9rem;
 }
 
+.faucetGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .faucetGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.faucetForm,
+.faucetMeta,
+.faucetResult {
+  display: grid;
+  align-content: start;
+}
+
+.faucetForm {
+  gap: 14px;
+}
+
+.faucetForm h2 {
+  font-size: 1.3rem;
+}
+
+.faucetForm p {
+  margin: 0;
+}
+
+.faucetMeta {
+  gap: 18px;
+}
+
+.faucetMeta .field strong {
+  font-size: 1.05rem;
+}
+
+.faucetResult {
+  gap: 8px;
+}
+
+.faucetResult .successLine {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.faucetTxLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--green);
+  font-size: 0.88rem;
+  text-decoration: none;
+}
+
+.faucetTxLink:hover {
+  text-decoration: underline;
+}
+
 .landingFiles {
   display: grid;
   justify-items: start;

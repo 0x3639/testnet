@@ -15,7 +15,7 @@ import { duplicateSporkIds } from "./settings.js";
 import { normalizePlasmaVariables } from "../shared/plasma.js";
 import type { AppState, NetworkSettings } from "../shared/types.js";
 
-const DATA_DIR = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
+export const DATA_DIR = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
 const STATE_FILE = path.join(DATA_DIR, "app-state.json");
 export const DEFAULT_GO_ZENON_REPO = process.env.GO_ZENON_REPO ?? "https://github.com/zenon-network/go-zenon.git";
 const DEFAULT_GO_ZENON_REF = process.env.GO_ZENON_REF ?? "master";
@@ -267,7 +267,7 @@ function parseStateContent(content: string): { state: AppState; recovered: boole
   }
 }
 
-async function writeAtomic(filePath: string, content: string): Promise<void> {
+export async function writeAtomic(filePath: string, content: string): Promise<void> {
   await ensureDataDir();
   const tempFile = path.join(DATA_DIR, `.${path.basename(filePath)}.${process.pid}.${Date.now()}.${randomUUID()}.tmp`);
   await writeFile(tempFile, content, { encoding: "utf8", mode: STATE_FILE_MODE });

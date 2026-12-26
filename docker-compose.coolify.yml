@@ -38,6 +38,10 @@ services:
       - DEPLOYMENT_COMMIT=${DEPLOYMENT_COMMIT:-}
       - ALLOWED_REPO_HOSTS=${ALLOWED_REPO_HOSTS:-github.com}
       - ALLOWED_REPOS=${ALLOWED_REPOS:-}
+      # Optional built-in faucet; off while FAUCET_MNEMONIC is empty. Secret: set it in Coolify only.
+      - FAUCET_MNEMONIC=${FAUCET_MNEMONIC:-}
+      - FAUCET_DRIP_ZNN=${FAUCET_DRIP_ZNN:-}
+      - FAUCET_DRIP_QSR=${FAUCET_DRIP_QSR:-}
     expose:
       - "8787"
     volumes:

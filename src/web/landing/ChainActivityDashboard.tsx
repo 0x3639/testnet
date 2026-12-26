@@ -19,7 +19,7 @@ import {
 } from "./chainCharts";
 
 const POLL_INTERVAL_MS = 10_000;
-const EXPLORER_URL = "https://explorer.testnet.zenon.info";
+export const EXPLORER_URL = "https://explorer.testnet.zenon.info";
 
 function healthTone(status: ChainHealthStatus): "ok" | "warn" | "bad" | "muted" {
   if (status === "healthy") return "ok";
