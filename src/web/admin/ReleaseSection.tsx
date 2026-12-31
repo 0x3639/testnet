@@ -58,7 +58,7 @@ function PublishedArtifacts({ published }: { published: PublishedArtifactsInfo }
         </div>
         {nodePlanUrl ? (
           <div className="publishedRow">
-            <span className="ledger">Node Plan</span>
+            <span className="ledger">Node plan</span>
             <a className="mono" href={nodePlanUrl}>
               {nodePlanUrl}
             </a>

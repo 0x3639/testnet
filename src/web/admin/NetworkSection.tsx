@@ -329,7 +329,7 @@ export function NetworkSection({
             <div className="seedProbe">
               <div className="panelHeader">
                 <div>
-                  <span className="ledger">External Seeder</span>
+                  <span className="ledger">External seeder</span>
                   <h2>RPC Probe</h2>
                 </div>
               </div>

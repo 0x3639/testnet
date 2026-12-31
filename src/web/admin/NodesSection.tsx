@@ -62,7 +62,7 @@ function NodeStatusPanel({
               <th>Node</th>
               <th>Type</th>
               <th>Health</th>
-              <th>Last Seen</th>
+              <th>Last seen</th>
               {detailed ? <th>Clock</th> : null}
               <th>Height</th>
               <th>Lag</th>

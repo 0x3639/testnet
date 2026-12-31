@@ -2,7 +2,7 @@
 
 Web tooling for coordinating a Zenon Network of Momentum testnet. The app lets an admin create operator logins, collect pillar and seed-node registrations, generate operator packages, build `genesis.json`, build a node `config.json`, and publish those files for unauthenticated `wget` access.
 
-The backend is Node/Express. The frontend is React/Vite and follows the dark, compact NoM-style interface used by `digitalSloth/nom-ui`. Wallet and address generation uses `digitalSloth/znn-typescript-sdk`.
+The backend is Node/Express. The frontend is React/Vite, styled with the [Fluid Plasma](https://fp.zenon.community) design system from Zenon Community. Wallet and address generation uses `digitalSloth/znn-typescript-sdk`.
 
 ## Quick Start
 
@@ -477,6 +477,7 @@ The generated `devnet/four-node/` directory contains wallet packages, node confi
 ```text
 src/server/                  Express API, auth, storage, genesis/config builders, bootstrap installer
 src/web/                     React operator interface (App.tsx) and admin console (admin/)
+src/web/fluid-plasma/        Fluid Plasma design tokens and fonts, copied from upstream
 src/shared/                  Shared TypeScript types
 public/                      Static files served as-is: llms.txt, robots.txt, favicons, og.png
 docs/                        Planning docs, the Cloudflare lockdown procedure, and superpowers specs
