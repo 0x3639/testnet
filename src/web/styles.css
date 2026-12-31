@@ -582,6 +582,16 @@ input[type="checkbox"]:focus-visible {
   min-width: 0;
 }
 
+/* Label row of a field with a help tip. The hint after it matches one inside a label. */
+.fieldLabel {
+  display: flex;
+  align-items: center;
+}
+
+.fieldLabel ~ small {
+  color: var(--fp-text-muted);
+}
+
 .mutedPanel .detailGrid {
   margin-top: 1rem;
 }
