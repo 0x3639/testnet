@@ -19,7 +19,7 @@ Intended namespaces are the standard go-zenon public set: `ledger`, `stats`, and
 
 ## Test funds and explorer
 
-- Faucet: https://faucet.zenonhub.io/ requests free testnet ZNN and QSR for any address. Testnet tokens have no monetary value.
+- Faucet: the home page at https://testnet.zenon.info/ sends free testnet ZNN and QSR to any address (API below). While the faucet status below reports `"enabled":false`, use https://faucet.zenonhub.io/ instead. Testnet tokens have no monetary value.
 - Explorer: https://explorer.testnet.zenon.info shows momentums, account blocks, and transactions.
 
 ## Public machine-readable files on this site
@@ -28,6 +28,8 @@ All of these are unauthenticated GET requests.
 
 - [Network stats](https://testnet.zenon.info/api/public/stats): JSON with `chainIdentifier`, `genesisTimestampSec`, `goZenonRepo`, `goZenonRef`, `goZenonCommit` (the exact go-zenon commit nodes run), `pillarCount`, `expectedPillars`, `seedNodeCount`, `activeNodes` (nodes that reported within the last 5 minutes), `totalNodes`, and `publishedAt`. Not cached.
 - [Chain activity](https://testnet.zenon.info/api/public/chain): live on-chain telemetry aggregated from the testnet RPC (cached ~8s server-side): `health`, `chain` (frontier height/age, momentum version, sync state, peers, total fused QSR), `cadence` (average interval, missed slots, on-time rate), `activity` (transaction throughput and recent account blocks), `plasma` (`nextFusionPrice`, `nextWorkPrice`, standard tx QSR/PoW costs, Dynamic Plasma variables), `pillars` (per-pillar epoch efficiency and recent momentum production), `sporks`, and a chronological `series` of recent momentums.
+- [Faucet status](https://testnet.zenon.info/api/faucet/status): `{"enabled":false}` when the faucet is off. Otherwise `enabled`, `address` (the faucet wallet), `online`, `available` (whether a claim can be paid now), `balances` and `drip` (`{"znn","qsr"}` in base units, 10^8 per coin, as strings), and `cooldownHours`. A `drip` of `"0"` means the faucet does not give out that asset. Cached ~15s.
+- Faucet claim: `POST https://testnet.zenon.info/api/faucet/claim` with JSON `{"address":"z1..."}`. It answers once the transfers are published, usually within seconds, but allow 2 minutes. Success returns `{"status":"sent"|"partial"|"unconfirmed","address","amounts":{"znn","qsr"},"txHashes":{"znn"?,"qsr"?}}`; `partial` means only one asset could be sent, `unconfirmed` means the node stopped answering, so look up the hashes in `txHashes` before assuming either way. The recipient must publish a receive block for each transfer. Errors return `{"error","code"}`: `400 INVALID_ADDRESS`, `429 ADDRESS_ON_COOLDOWN` or `IP_RATE_LIMITED` or `RATE_LIMITED`, `409 CLAIM_IN_PROGRESS`, `503 FAUCET_BUSY` (these five with `Retry-After` and `retryAfterSeconds`), `503 FAUCET_LOW_BALANCE` or `NODE_UNAVAILABLE`, `502 SEND_FAILED`, `404` when the faucet is off. One claim per address per cooldown; a few claims per IP per day.
 - [Health](https://testnet.zenon.info/api/health): `{"ok":true}` when the site is up.
 - [Genesis file](https://testnet.zenon.info/genesis.json): the published go-zenon `genesis.json` for the current chain. `404` until an admin publishes.
 - [Node config template](https://testnet.zenon.info/config.json): the published non-producing go-zenon `config.json` (RPC on all interfaces, current seeders and bootstrap peers, no `Producer` block). Use it to run your own sync node. `404` until published.

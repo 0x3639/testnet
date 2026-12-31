@@ -100,3 +100,11 @@ export function repoPolicyHint(policy: RepoPolicyInfo): string {
     ? `Allowed: ${policy.allowedRepos.join(", ")} (set ALLOWED_REPOS to change)`
     : `Any https repository on: ${policy.allowedHosts.join(", ")}`;
 }
+
+/** Formats a base-unit amount (10^8 per coin) as a grouped coin amount, for example "1,000.5". */
+export function formatCoins(baseUnits: string): string {
+  const value = BigInt(baseUnits);
+  const whole = (value / 100_000_000n).toLocaleString("en-US");
+  const fraction = (value % 100_000_000n).toString().padStart(8, "0").replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole;
+}

@@ -307,6 +307,40 @@ export interface PublicStats {
   publishedAt?: string;
 }
 
+/** Token amounts in base units (10^8 per coin), as decimal strings so they survive JSON. */
+export interface FaucetAmounts {
+  znn: string;
+  qsr: string;
+}
+
+export type FaucetStatus =
+  | { enabled: false }
+  | {
+      enabled: true;
+      address: string;
+      /** False when the faucet could not read its balance from the node. */
+      online: boolean;
+      /** True when at least one asset can be dripped without going below the balance floor. */
+      available: boolean;
+      balances: FaucetAmounts;
+      /** Amounts sent per claim; "0" for an asset the faucet does not give out. */
+      drip: FaucetAmounts;
+      cooldownHours: number;
+    };
+
+export interface FaucetClaimResult {
+  /**
+   * "partial": one of the assets could not be sent. "unconfirmed": a transfer was handed to the node,
+   * which stopped answering before saying whether it went through.
+   */
+  status: "sent" | "partial" | "unconfirmed";
+  address: string;
+  /** Amounts known to be sent; "0" for an asset that was not sent or is unconfirmed. */
+  amounts: FaucetAmounts;
+  /** Includes the hash of an unconfirmed transfer. */
+  txHashes: { znn?: string; qsr?: string };
+}
+
 export interface SeedNodeProbeResult {
   ip: string;
   rpcPort: number;

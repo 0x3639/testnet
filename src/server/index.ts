@@ -6,9 +6,11 @@ import { z } from "zod";
 import { clearSessionCookie, login, logout, requireAuth, sessionTokenFromRequest, setSessionCookie, type AuthedRequest } from "./auth.js";
 import { createAccount, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, resetAccountPassword } from "./accounts.js";
 import { ChainActivityService, normalizeChainRpcUrl } from "./chain-activity.js";
+import { clientKey } from "./client-ip.js";
 import { decryptText, encryptText, randomId, sha256 } from "./crypto.js";
 import { buildGenesis, buildNodeConfig, finalizeBlockers, readiness, toPublicPillar } from "./genesis.js";
 import { buildPillarPackage, buildSeedNodePackage, buildSporkPackage } from "./packages.js";
+import { createFaucetService, FaucetError } from "./faucet.js";
 import { enodeFromPublicKey, multiaddrFromEnode, multiaddrFromPublicKey } from "./libp2p.js";
 import { bootstrapInstallScript } from "./bootstrap-script.js";
 import { resolveGitRef } from "./git-refs.js";
@@ -64,6 +66,12 @@ const loginLimiterByAccountAndAddress = new AttemptLimiter({ maxAttempts: 10, wi
 const loginLimiterByAddress = new AttemptLimiter({ maxAttempts: 50, windowMs: LOGIN_WINDOW_MS });
 const MAX_CONCURRENT_LOGINS = 8;
 let loginsInFlight = 0;
+
+// Caps faucet requests per client address. The faucet's own per-IP claim limit only counts claims
+// that were paid, so this also bounds requests that fail validation or hit a cooldown.
+const faucetRequestLimiter = new AttemptLimiter({ maxAttempts: 10, windowMs: 60_000 });
+
+const faucetClaimSchema = z.object({ address: z.string().trim().min(1).max(100) });
 
 const loginSchema = z.object({
   username: z.string().min(1).max(200),
@@ -732,6 +740,7 @@ async function main() {
   await ensureSporkWallet();
   await ensurePillarStatusTokens();
   await warnAboutStoredSettings();
+  const faucet = await createFaucetService(process.env, CHAIN_RPC_URL);
 
   const app = express();
   app.disable("x-powered-by");
@@ -790,6 +799,40 @@ async function main() {
     const snapshot = await chainActivityService.getSnapshot();
     response.setHeader("Cache-Control", "no-store");
     response.json(snapshot);
+  });
+
+  app.get("/api/faucet/status", async (_request, response) => {
+    response.json(faucet ? await faucet.status() : { enabled: false });
+  });
+
+  app.post("/api/faucet/claim", async (request, response) => {
+    if (!faucet) {
+      response.status(404).json({ error: "The faucet is not enabled on this testnet." });
+      return;
+    }
+    const client = clientKey(request);
+    const retryAfterSeconds = Math.ceil(faucetRequestLimiter.admit(client) / 1000);
+    if (retryAfterSeconds > 0) {
+      response.setHeader("Retry-After", String(retryAfterSeconds));
+      response.status(429).json({ error: "Too many requests. Please slow down and try again.", code: "RATE_LIMITED", retryAfterSeconds });
+      return;
+    }
+    const parsed = faucetClaimSchema.safeParse(request.body);
+    if (!parsed.success) {
+      response.status(400).json({ error: "That is not a valid Zenon address.", code: "INVALID_ADDRESS" });
+      return;
+    }
+    try {
+      response.json(await faucet.claim(parsed.data.address, client));
+    } catch (error) {
+      if (!(error instanceof FaucetError)) {
+        console.error("Faucet claim failed:", error);
+        response.status(500).json({ error: "Something went wrong. Please try again later." });
+        return;
+      }
+      if (error.retryAfterSeconds !== undefined) response.setHeader("Retry-After", String(error.retryAfterSeconds));
+      response.status(error.httpStatus).json({ error: error.message, code: error.code, retryAfterSeconds: error.retryAfterSeconds });
+    }
   });
 
   app.get(PUBLIC_GENESIS_PATH, async (_request, response) => {
@@ -911,7 +954,7 @@ async function main() {
       return;
     }
 
-    const addressKey = request.ip ?? "unknown";
+    const addressKey = clientKey(request);
     const accountKey = `${parsed.data.username.trim().toLowerCase()}|${addressKey}`;
     // Count the attempt before verifying so concurrent requests cannot exceed the limit together.
     const retryAfterMs = Math.max(loginLimiterByAddress.admit(addressKey), loginLimiterByAccountAndAddress.admit(accountKey));
