@@ -36,7 +36,7 @@ import {
 } from "../shared/format";
 import { Button } from "../shared/ui";
 import { SectionHeader } from "./SectionHeader";
-import { Tooltip } from "./Tooltip";
+import { TipField, Tooltip } from "./Tooltip";
 import { TIPS } from "./tooltips";
 
 export interface ProbeSeedInput {
@@ -146,18 +146,20 @@ export function NetworkSection({
                 />
               </label>
               <div className="field">
-                <label>
-                  <span>Genesis Start (UTC)<Tooltip text={TIPS["network.genesisTime"]} /></span>
-                  <input
-                    className="mono"
-                    type="datetime-local"
-                    value={toUtcDateTimeInput(draft.genesisTimestampSec)}
-                    onChange={(event) => {
-                      const value = fromUtcDateTimeInput(event.target.value);
-                      if (value) setDraft({ ...draft, genesisTimestampSec: value });
-                    }}
-                  />
-                </label>
+                <TipField label="Genesis Start (UTC)" tip={TIPS["network.genesisTime"]}>
+                  {(field) => (
+                    <input
+                      {...field}
+                      className="mono"
+                      type="datetime-local"
+                      value={toUtcDateTimeInput(draft.genesisTimestampSec)}
+                      onChange={(event) => {
+                        const value = fromUtcDateTimeInput(event.target.value);
+                        if (value) setDraft({ ...draft, genesisTimestampSec: value });
+                      }}
+                    />
+                  )}
+                </TipField>
                 <div className="toolbar compactToolbar">
                   <Button variant="secondary" onClick={() => setDraft({ ...draft, genesisTimestampSec: utcSecondsFromNow(0) })}>
                     Now
@@ -173,15 +175,17 @@ export function NetworkSection({
                   </Button>
                 </div>
               </div>
-              <label>
-                <span>Minimum Pillars<Tooltip text={TIPS["network.minPillars"]} /></span>
-                <input
-                  className="mono"
-                  type="number"
-                  value={draft.minPillars}
-                  onChange={(event) => setDraft({ ...draft, minPillars: Number(event.target.value) })}
-                />
-              </label>
+              <TipField label="Minimum Pillars" tip={TIPS["network.minPillars"]}>
+                {(field) => (
+                  <input
+                    {...field}
+                    className="mono"
+                    type="number"
+                    value={draft.minPillars}
+                    onChange={(event) => setDraft({ ...draft, minPillars: Number(event.target.value) })}
+                  />
+                )}
+              </TipField>
               <label>
                 <span>Expected Pillars</span>
                 <input
@@ -225,26 +229,36 @@ export function NetworkSection({
                   onChange={(event) => setDraft({ ...draft, goZenonRef: event.target.value })}
                 />
               </label>
-              <label>
-                <span>go-zenon Commit Pin<Tooltip text={TIPS["network.commitPin"]} /></span>
-                <input
-                  className="mono"
-                  value={draft.goZenonCommit ?? ""}
-                  onChange={(event) => setDraft({ ...draft, goZenonCommit: event.target.value })}
-                  placeholder="resolved at publish"
-                />
-                <small>Full 40-character hash, or leave empty to pin the ref's current commit when you publish. Nodes refuse to start a binary whose embedded revision differs.</small>
-              </label>
-              <label>
-                <span>Deployment Commit Pin<Tooltip text={TIPS["network.commitPin"]} /></span>
-                <input
-                  className="mono"
-                  value={draft.deploymentCommit ?? ""}
-                  onChange={(event) => setDraft({ ...draft, deploymentCommit: event.target.value })}
-                  placeholder="resolved at publish"
-                />
-                <small>Full 40-character hash, or leave empty to pin the ref's current commit when you publish. Nodes check out exactly this commit.</small>
-              </label>
+              <TipField
+                label="go-zenon Commit Pin"
+                tip={TIPS["network.commitPin"]}
+                hint="Full 40-character hash, or leave empty to pin the ref's current commit when you publish. Nodes refuse to start a binary whose embedded revision differs."
+              >
+                {(field) => (
+                  <input
+                    {...field}
+                    className="mono"
+                    value={draft.goZenonCommit ?? ""}
+                    onChange={(event) => setDraft({ ...draft, goZenonCommit: event.target.value })}
+                    placeholder="resolved at publish"
+                  />
+                )}
+              </TipField>
+              <TipField
+                label="Deployment Commit Pin"
+                tip={TIPS["network.commitPin"]}
+                hint="Full 40-character hash, or leave empty to pin the ref's current commit when you publish. Nodes check out exactly this commit."
+              >
+                {(field) => (
+                  <input
+                    {...field}
+                    className="mono"
+                    value={draft.deploymentCommit ?? ""}
+                    onChange={(event) => setDraft({ ...draft, deploymentCommit: event.target.value })}
+                    placeholder="resolved at publish"
+                  />
+                )}
+              </TipField>
               <label>
                 <span>Deployment Branch / Tag</span>
                 <input
@@ -263,15 +277,17 @@ export function NetworkSection({
               />
               <small>{repoPolicyHint(repoPolicy)}</small>
             </label>
-            <label>
-              <span>Apply Release At (UTC)<Tooltip text={TIPS["network.applyAt"]} /></span>
-              <input
-                className="mono"
-                type="datetime-local"
-                value={toUtcDateTimeInput(draft.releaseApplyAtSec)}
-                onChange={(event) => setDraft({ ...draft, releaseApplyAtSec: fromUtcDateTimeInput(event.target.value) })}
-              />
-            </label>
+            <TipField label="Apply Release At (UTC)" tip={TIPS["network.applyAt"]}>
+              {(field) => (
+                <input
+                  {...field}
+                  className="mono"
+                  type="datetime-local"
+                  value={toUtcDateTimeInput(draft.releaseApplyAtSec)}
+                  onChange={(event) => setDraft({ ...draft, releaseApplyAtSec: fromUtcDateTimeInput(event.target.value) })}
+                />
+              )}
+            </TipField>
             <div className="toolbar compactToolbar">
               <Button variant="secondary" onClick={() => setDraft({ ...draft, releaseApplyAtSec: utcSecondsFromNow(0) })}>
                 Now
