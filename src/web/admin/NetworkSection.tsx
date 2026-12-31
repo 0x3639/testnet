@@ -329,7 +329,7 @@ export function NetworkSection({
             <div className="seedProbe">
               <div className="panelHeader">
                 <div>
-                  <span className="ledger">External Seeder</span>
+                  <span className="ledger">External seeder</span>
                   <h2>RPC Probe</h2>
                 </div>
               </div>
@@ -726,35 +726,45 @@ function GenesisSporkEditor({
         <div className="sporkHeader" aria-hidden="true">
           <span>Name</span>
           <span>ID</span>
-          <span>Activation Height</span>
+          <span>Activation height</span>
           <span>Active</span>
           <span />
         </div>
         {draft.sporks.map((spork, index) => (
           <div className="sporkRow" key={`${spork.id || "new"}-${index}`}>
-            <input
-              aria-label="Spork name"
-              value={spork.name}
-              required
-              onChange={(event) => updateSpork(index, { name: event.target.value })}
-            />
-            <input
-              aria-label="Spork ID"
-              className="mono"
-              value={spork.id}
-              required
-              pattern="[0-9a-fA-F]{64}"
-              onChange={(event) => updateSpork(index, { id: event.target.value.trim() })}
-            />
-            <input
-              aria-label="Spork activation height"
-              className="mono"
-              type="number"
-              min={0}
-              value={spork.enforcementHeight}
-              onChange={(event) => updateSpork(index, { enforcementHeight: Number(event.target.value) })}
-            />
-            <label className="sporkActiveRow">
+            <label className="rowField">
+              <span>Name</span>
+              <input
+                aria-label="Spork name"
+                value={spork.name}
+                required
+                onChange={(event) => updateSpork(index, { name: event.target.value })}
+              />
+            </label>
+            <label className="rowField">
+              <span>ID</span>
+              <input
+                aria-label="Spork ID"
+                className="mono"
+                value={spork.id}
+                required
+                pattern="[0-9a-fA-F]{64}"
+                onChange={(event) => updateSpork(index, { id: event.target.value.trim() })}
+              />
+            </label>
+            <label className="rowField">
+              <span>Activation height</span>
+              <input
+                aria-label="Spork activation height"
+                className="mono"
+                type="number"
+                min={0}
+                value={spork.enforcementHeight}
+                onChange={(event) => updateSpork(index, { enforcementHeight: Number(event.target.value) })}
+              />
+            </label>
+            <label className="rowField sporkActiveRow">
+              <span>Active</span>
               <input
                 aria-label="Spork active"
                 type="checkbox"
@@ -860,39 +870,51 @@ function GenesisFundingEditor({
         </div>
         {draft.genesisFunds.map((fund, index) => (
           <div className="fundRow" key={index}>
-            <input
-              aria-label="Funded address"
-              className="mono"
-              value={fund.address}
-              required
-              pattern="z1[0-9a-z]{38}"
-              placeholder="z1..."
-              onChange={(event) => updateFund(index, { address: event.target.value.trim() })}
-            />
-            <input
-              aria-label="ZNN amount"
-              className="mono"
-              type="number"
-              min={0}
-              value={fund.znn}
-              onChange={(event) => updateFund(index, { znn: Number(event.target.value) })}
-            />
-            <input
-              aria-label="QSR amount"
-              className="mono"
-              type="number"
-              min={0}
-              value={fund.qsr}
-              onChange={(event) => updateFund(index, { qsr: Number(event.target.value) })}
-            />
-            <input
-              aria-label="Fused QSR amount"
-              className="mono"
-              type="number"
-              min={0}
-              value={fund.fusedQsr}
-              onChange={(event) => updateFund(index, { fusedQsr: Number(event.target.value) })}
-            />
+            <label className="rowField">
+              <span>Address</span>
+              <input
+                aria-label="Funded address"
+                className="mono"
+                value={fund.address}
+                required
+                pattern="z1[0-9a-z]{38}"
+                placeholder="z1..."
+                onChange={(event) => updateFund(index, { address: event.target.value.trim() })}
+              />
+            </label>
+            <label className="rowField">
+              <span>ZNN</span>
+              <input
+                aria-label="ZNN amount"
+                className="mono"
+                type="number"
+                min={0}
+                value={fund.znn}
+                onChange={(event) => updateFund(index, { znn: Number(event.target.value) })}
+              />
+            </label>
+            <label className="rowField">
+              <span>QSR</span>
+              <input
+                aria-label="QSR amount"
+                className="mono"
+                type="number"
+                min={0}
+                value={fund.qsr}
+                onChange={(event) => updateFund(index, { qsr: Number(event.target.value) })}
+              />
+            </label>
+            <label className="rowField">
+              <span>Fused QSR</span>
+              <input
+                aria-label="Fused QSR amount"
+                className="mono"
+                type="number"
+                min={0}
+                value={fund.fusedQsr}
+                onChange={(event) => updateFund(index, { fusedQsr: Number(event.target.value) })}
+              />
+            </label>
             <button className="sporkDeleteButton" type="button" onClick={() => removeFund(index)} aria-label={`Delete ${fund.address || "funded address"}`}>
               <X size={22} />
             </button>

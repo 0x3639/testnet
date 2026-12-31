@@ -1,11 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#00d557"/>
-      <stop offset="0.48" stop-color="#27e6c0"/>
-      <stop offset="1" stop-color="#0061eb"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="url(#g)"/>
-  <polygon points="18,16 46,16 46,23 29,41 46,41 46,48 18,48 18,41 35,23 18,23" fill="#041008"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 4 56 56" role="img" aria-label="Zenon Testnet">
+  <path d="M33 6c12 0 20 8 24 19 5 15-5 32-24 32S4 45 7 30C10 15 21 6 33 6Z" fill="#73eb48"/>
+  <path transform="translate(19.9 12.4) scale(0.1188)" fill="#030303" fill-rule="evenodd" d="M208.14 0L0 0L0 40.219L136.428 40.219L0 124.254L0 129.835L0 170.372L0 320L40.229 320L40.229 215.373L167.911 320L208.14 320L208.14 309.025L208.14 124.153L76.668 124.153L208.14 40.219L208.14 0ZM167.911 164.372L167.911 269.581L44.31 164.372L167.911 164.372Z"/>
 </svg>

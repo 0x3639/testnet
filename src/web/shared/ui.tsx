@@ -3,6 +3,15 @@ import { useState } from "react";
 import type { RefreshState } from "./api";
 import { copy, shortAddress } from "./format";
 
+/** The Zenon logomark, from the Fluid Plasma brand kit. Presentational: it always sits beside the site name. */
+export function ZenonMark() {
+  return (
+    <svg className="zenonMark" viewBox="0 0 208.14 320" fill="currentColor" fillRule="evenodd" aria-hidden="true">
+      <path d="M208.14 0L0 0L0 40.219L136.428 40.219L0 124.254L0 129.835L0 170.372L0 320L40.229 320L40.229 215.373L167.911 320L208.14 320L208.14 309.025L208.14 124.153L76.668 124.153L208.14 40.219L208.14 0ZM167.911 164.372L167.911 269.581L44.31 164.372L167.911 164.372Z" />
+    </svg>
+  );
+}
+
 export function AddressValue({ value }: { value: string }) {
   return (
     <button className="address" type="button" onClick={() => copy(value)} title={value} aria-label="Copy address">

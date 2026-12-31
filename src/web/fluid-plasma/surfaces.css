@@ -1,0 +1,195 @@
+/*
+  Fluid Plasma surfaces: ink body, curved top light, squircle and nested menu
+  radius, focus and error halos.
+
+  Provenance
+  - design/fluid-plasma.figcraft (this repo): the "Highlight" layers
+    (--fp-ink-rim at 85%, a 1.5px vertical subtract of the body shape), the
+    "Menu" containers (22px radius, 6px inset, 16px rows), and the
+    "Focus ring" / "Focus halo" layers (1.5px edge, 4px band at 35%).
+  - spikes/fluid-button/demo.css and parts.css (this repo): halo stacking and
+    the inset halo for overlapping cards.
+  - Astryx Field (@astryxdesign/core 0.7.35, Meta, MIT): a solid edge with a
+    faint second band. Relationship only, no code or values copied.
+
+  The top light is an inset shadow, so it follows border-radius and
+  corner-shape around the shoulders and tapers to nothing.
+*/
+
+@layer fp.tokens {
+  :where(:root) {
+    --fp-top-light: inset 0 1.5px 0 0 color-mix(in srgb, var(--fp-ink-rim) 85%, transparent);
+
+    --fp-menu-radius: 22px;
+    --fp-menu-inset: 6px;
+    --fp-menu-row-radius: 16px;
+
+    /* Fixed UI sizes from the shell boards: 11, 12, 13 and 14px labels, 36px rows, 32px controls. */
+    --fp-ui-fsize-count: 0.6875rem;
+    --fp-ui-fsize-caption: 0.75rem;
+    --fp-ui-fsize-small: 0.8125rem;
+    --fp-ui-fsize-label: 0.875rem;
+    --fp-ui-fsize-field: 0.9375rem;
+    --fp-ui-row-height: 2.25rem;
+    --fp-ui-control-height: 2rem;
+
+    --fp-halo-ink-focus:
+      0 0 0 var(--fp-focus-ring-width, 1.5px) var(--fp-focus-edge),
+      0 0 0 calc(var(--fp-focus-ring-width, 1.5px) + var(--fp-focus-halo-width, 4px))
+        color-mix(
+          in srgb,
+          var(--fp-accent-brand) calc(var(--fp-focus-halo-opacity, 0.35) * 100%),
+          transparent
+        );
+    --fp-halo-ink-focus-inset:
+      inset 0 0 0 var(--fp-focus-ring-width, 1.5px) var(--fp-focus-edge),
+      inset 0 0 0 calc(var(--fp-focus-ring-width, 1.5px) + var(--fp-focus-halo-width, 4px))
+        color-mix(
+          in srgb,
+          var(--fp-accent-brand) calc(var(--fp-focus-halo-opacity, 0.35) * 100%),
+          transparent
+        );
+    --fp-halo-page-focus:
+      0 0 0 var(--fp-focus-ring-width, 1.5px)
+        color-mix(
+          in srgb,
+          var(--fp-focus-ring) calc(var(--fp-focus-ring-opacity, 0.65) * 100%),
+          transparent
+        ),
+      0 0 0 calc(var(--fp-focus-ring-width, 1.5px) + var(--fp-focus-halo-width, 4px))
+        color-mix(
+          in srgb,
+          var(--fp-focus-ring) calc(var(--fp-focus-halo-opacity, 0.35) * 100%),
+          transparent
+        );
+    --fp-halo-ink-error:
+      0 0 0 var(--fp-focus-ring-width, 1.5px) var(--fp-error-edge),
+      0 0 0 calc(var(--fp-focus-ring-width, 1.5px) + var(--fp-focus-halo-width, 4px))
+        color-mix(
+          in srgb,
+          var(--fp-ink-error) calc(var(--fp-focus-halo-opacity, 0.35) * 100%),
+          transparent
+        );
+    --fp-halo-page-error:
+      0 0 0 var(--fp-focus-ring-width, 1.5px)
+        color-mix(
+          in srgb,
+          var(--fp-status-error) calc(var(--fp-focus-ring-opacity, 0.65) * 100%),
+          transparent
+        ),
+      0 0 0 calc(var(--fp-focus-ring-width, 1.5px) + var(--fp-focus-halo-width, 4px))
+        color-mix(
+          in srgb,
+          var(--fp-status-error) calc(var(--fp-focus-halo-opacity, 0.35) * 100%),
+          transparent
+        );
+  }
+}
+
+@layer fp.base {
+  .fp-ink-surface {
+    border: 0;
+    background: var(--fp-ink);
+    color: var(--fp-ink-text-strong);
+    box-shadow: var(--fp-top-light);
+  }
+
+  .fp-ink-surface--raised {
+    background: var(--fp-ink-raised);
+  }
+
+  .fp-ink-surface--interactive:hover {
+    background: var(--fp-ink-hover);
+  }
+
+  .fp-ink-placeholder::placeholder {
+    color: var(--fp-ink-text);
+  }
+
+  .fp-squircle-s {
+    border-radius: var(--fp-radius-s);
+    corner-shape: var(--fp-corner-shape);
+  }
+
+  .fp-squircle-m {
+    border-radius: var(--fp-radius-m);
+    corner-shape: var(--fp-corner-shape);
+  }
+
+  .fp-squircle-l {
+    border-radius: var(--fp-radius-l);
+    corner-shape: var(--fp-corner-shape);
+  }
+
+  .fp-squircle-xl {
+    border-radius: var(--fp-radius-xl);
+    corner-shape: var(--fp-corner-shape);
+  }
+
+  .fp-menu-surface {
+    border-radius: var(--fp-menu-radius);
+    corner-shape: var(--fp-corner-shape);
+    padding: var(--fp-menu-inset);
+  }
+
+  .fp-menu-row {
+    border-radius: var(--fp-menu-row-radius);
+    corner-shape: var(--fp-corner-shape);
+  }
+}
+
+@layer fp.utilities {
+  :is(.fp-focus-ring, .fp-focus-ring--ink, .fp-error-ring, .fp-error-ring--ink) {
+    transition: box-shadow var(--fp-motion-base) var(--fp-motion-ease-out);
+  }
+
+  :is(.fp-focus-ring, .fp-focus-ring--ink):focus-visible {
+    outline: 2px solid transparent;
+  }
+
+  .fp-focus-ring:focus-visible {
+    box-shadow: var(--fp-halo-page-focus);
+  }
+
+  .fp-focus-ring--ink:focus-visible {
+    box-shadow: var(--fp-halo-ink-focus);
+  }
+
+  .fp-ink-surface.fp-focus-ring:focus-visible {
+    box-shadow: var(--fp-top-light), var(--fp-halo-page-focus);
+  }
+
+  .fp-ink-surface.fp-focus-ring--ink:focus-visible {
+    box-shadow: var(--fp-top-light), var(--fp-halo-ink-focus);
+  }
+
+  :is(.fp-error-ring, .fp-error-ring--ink) {
+    outline: 2px solid transparent;
+  }
+
+  .fp-error-ring,
+  .fp-error-ring:focus-visible {
+    box-shadow: var(--fp-halo-page-error);
+  }
+
+  .fp-error-ring--ink,
+  .fp-error-ring--ink:focus-visible {
+    box-shadow: var(--fp-halo-ink-error);
+  }
+
+  .fp-ink-surface.fp-error-ring,
+  .fp-ink-surface.fp-error-ring:focus-visible {
+    box-shadow: var(--fp-top-light), var(--fp-halo-page-error);
+  }
+
+  .fp-ink-surface.fp-error-ring--ink,
+  .fp-ink-surface.fp-error-ring--ink:focus-visible {
+    box-shadow: var(--fp-top-light), var(--fp-halo-ink-error);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.fp-focus-ring, .fp-focus-ring--ink, .fp-error-ring, .fp-error-ring--ink) {
+      transition: none;
+    }
+  }
+}
