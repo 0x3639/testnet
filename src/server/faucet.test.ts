@@ -2,17 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { KeyStore, type KeyPair } from "znn-typescript-sdk";
 import { QSR_ZTS, ZNN_ZTS } from "./constants.js";
-import {
-  FaucetClaimStore,
-  FaucetError,
-  FaucetService,
-  formatWait,
-  loadFaucetConfig,
-  parseCoinAmount,
-  type FaucetBalances,
-  type FaucetConfig,
-  type FaucetGateway
-} from "./faucet.js";
+import type { FaucetBalances, FaucetGateway, IncomingTransfer, PublishedBlock } from "./faucet-node.js";
+import { FaucetClaimStore, FaucetError, FaucetService, formatWait, loadFaucetConfig, parseCoinAmount, type FaucetConfig } from "./faucet.js";
 
 const HOUR_MS = 3_600_000;
 const COIN = 100_000_000n;
@@ -25,8 +16,14 @@ function newAddress(): string {
 class FakeGateway implements FaucetGateway {
   balances: FaucetBalances = { znn: 1_000n * COIN, qsr: 10_000n * COIN };
   balanceError?: Error;
+  genesisHash = "genesis-1";
+  genesisError?: Error;
   failTokens = new Set<string>();
+  unconfirmedTokens = new Set<string>();
   sends: Array<{ to: string; token: string; amount: bigint }> = [];
+  incoming: IncomingTransfer[] = [];
+  received: string[] = [];
+  publishMs = 5;
   inFlight = 0;
   maxInFlight = 0;
 
@@ -35,18 +32,37 @@ class FakeGateway implements FaucetGateway {
     return this.balances;
   }
 
-  async send(_keyPair: KeyPair, to: string, token: string, amount: bigint): Promise<string> {
-    this.inFlight += 1;
-    this.maxInFlight = Math.max(this.maxInFlight, this.inFlight);
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    this.inFlight -= 1;
+  async getGenesisHash(): Promise<string> {
+    if (this.genesisError) throw this.genesisError;
+    return this.genesisHash;
+  }
+
+  async getIncoming(): Promise<IncomingTransfer[]> {
+    return this.incoming;
+  }
+
+  async send(_keyPair: KeyPair, to: string, token: string, amount: bigint): Promise<PublishedBlock> {
+    await this.publish();
     if (this.failTokens.has(token)) throw new Error("rejected by node");
     this.sends.push({ to, token, amount });
-    return `hash-${this.sends.length}`;
+    return { hash: `hash-${this.sends.length}`, confirmed: !this.unconfirmedTokens.has(token) };
+  }
+
+  async receive(_keyPair: KeyPair, hash: string): Promise<PublishedBlock> {
+    await this.publish();
+    this.received.push(hash);
+    return { hash: `receive-${hash}`, confirmed: true };
+  }
+
+  private async publish(): Promise<void> {
+    this.inFlight += 1;
+    this.maxInFlight = Math.max(this.maxInFlight, this.inFlight);
+    await new Promise((resolve) => setTimeout(resolve, this.publishMs));
+    this.inFlight -= 1;
   }
 }
 
-function setup(overrides: Partial<FaucetConfig> = {}) {
+function setup(overrides: Partial<FaucetConfig> = {}, options: { maxQueueWaitMs?: number } = {}) {
   const config: FaucetConfig = {
     mnemonic: MNEMONIC,
     addressIndex: 0,
@@ -62,7 +78,7 @@ function setup(overrides: Partial<FaucetConfig> = {}) {
   const clock = { now: 1_000_000_000_000 };
   const gateway = new FakeGateway();
   const store = new FaucetClaimStore();
-  const faucet = new FaucetService({ config, gateway, store, now: () => clock.now });
+  const faucet = new FaucetService({ config, gateway, store, now: () => clock.now, ...options });
   return { faucet, gateway, store, clock };
 }
 
@@ -106,6 +122,11 @@ describe("faucet config", () => {
     assert.equal(config.ipWindowHours, 24);
     assert.equal(loadFaucetConfig({ FAUCET_MNEMONIC: MNEMONIC, FAUCET_DRIP_QSR: "2.5" })?.dripQsr, 250_000_000n);
     assert.throws(() => loadFaucetConfig({ FAUCET_MNEMONIC: MNEMONIC, FAUCET_COOLDOWN_HOURS: "0" }), /FAUCET_COOLDOWN_HOURS/);
+    assert.equal(loadFaucetConfig({ FAUCET_MNEMONIC: MNEMONIC, FAUCET_DRIP_QSR: "0" })?.dripQsr, 0n);
+    assert.throws(
+      () => loadFaucetConfig({ FAUCET_MNEMONIC: MNEMONIC, FAUCET_DRIP_ZNN: "0", FAUCET_DRIP_QSR: "0.0" }),
+      /cannot both be 0/
+    );
   });
 
   it("formats waits for people", () => {
@@ -159,6 +180,13 @@ describe("FaucetService.claim", () => {
     assert.equal((await faucet.claim(newAddress(), "8.8.8.8")).status, "sent");
   });
 
+  it("counts one IPv6 network as one claimant", async () => {
+    const { faucet } = setup({ ipLimit: 1 });
+    await faucet.claim(newAddress(), "2001:db8:1:2::1");
+    await rejectsWith(faucet.claim(newAddress(), "2001:db8:1:2:ffff::9"), "IP_RATE_LIMITED", 429);
+    assert.equal((await faucet.claim(newAddress(), "2001:db8:1:3::1")).status, "sent");
+  });
+
   it("sends only the asset it can afford and reports a partial claim", async () => {
     const { faucet, gateway } = setup();
     gateway.balances = { znn: 1_000n * COIN, qsr: 1_050n * COIN };
@@ -166,6 +194,59 @@ describe("FaucetService.claim", () => {
     assert.equal(result.status, "partial");
     assert.deepEqual(result.amounts, { znn: (10n * COIN).toString(), qsr: "0" });
     assert.deepEqual(result.txHashes, { znn: "hash-1", qsr: undefined });
+  });
+
+  it("leaves out an asset whose drip is 0 and still calls the claim sent", async () => {
+    const { faucet, gateway } = setup({ dripQsr: 0n });
+    const result = await faucet.claim(newAddress(), "1.2.3.4");
+    assert.equal(result.status, "sent");
+    assert.deepEqual(gateway.sends.map((send) => send.token), [ZNN_ZTS]);
+
+    gateway.balances = { znn: 0n, qsr: 10_000n * COIN };
+    await rejectsWith(faucet.claim(newAddress(), "1.2.3.4"), "FAUCET_LOW_BALANCE", 503);
+  });
+
+  it("keeps the address on cooldown when a transfer may have gone out", async () => {
+    const { faucet, gateway, store } = setup();
+    const address = newAddress();
+    gateway.unconfirmedTokens = new Set([ZNN_ZTS]);
+    const result = await faucet.claim(address, "1.2.3.4");
+    assert.equal(result.status, "unconfirmed");
+    assert.deepEqual(result.amounts, { znn: "0", qsr: "0" });
+    assert.deepEqual(result.txHashes, { znn: "hash-1", qsr: undefined });
+    assert.equal(gateway.sends.length, 1, "does not go on to QSR while the node is not answering");
+    assert.equal(store.claims[0].status, "unconfirmed");
+
+    gateway.unconfirmedTokens.clear();
+    await rejectsWith(faucet.claim(address, "1.2.3.4"), "ADDRESS_ON_COOLDOWN", 429);
+  });
+
+  it("reports the asset that did go through when the other is unconfirmed", async () => {
+    const { faucet, gateway } = setup();
+    gateway.unconfirmedTokens = new Set([QSR_ZTS]);
+    const result = await faucet.claim(newAddress(), "1.2.3.4");
+    assert.equal(result.status, "unconfirmed");
+    assert.deepEqual(result.amounts, { znn: (10n * COIN).toString(), qsr: "0" });
+    assert.deepEqual(result.txHashes, { znn: "hash-1", qsr: "hash-2" });
+  });
+
+  it("starts over when the testnet is relaunched", async () => {
+    const { faucet, gateway, clock } = setup({ ipLimit: 1 });
+    const address = newAddress();
+    await faucet.claim(address, "1.2.3.4");
+    gateway.genesisHash = "genesis-2";
+    clock.now += 61_000;
+    assert.equal((await faucet.claim(address, "1.2.3.4")).status, "sent");
+    await rejectsWith(faucet.claim(address, "1.2.3.4"), "ADDRESS_ON_COOLDOWN", 429);
+  });
+
+  it("asks for the chain again after a failed lookup", async () => {
+    const { faucet, gateway, store } = setup();
+    gateway.genesisError = new Error("connection refused");
+    await rejectsWith(faucet.claim(newAddress(), "1.2.3.4"), "NODE_UNAVAILABLE", 503);
+    assert.equal(store.claims.length, 0);
+    gateway.genesisError = undefined;
+    assert.equal((await faucet.claim(newAddress(), "1.2.3.4")).status, "sent");
   });
 
   it("does not hold the address when nothing was sent", async () => {
@@ -183,10 +264,7 @@ describe("FaucetService.claim", () => {
     gateway.failTokens = new Set([ZNN_ZTS, QSR_ZTS]);
     await rejectsWith(faucet.claim(address, "1.2.3.4"), "SEND_FAILED", 502);
 
-    assert.deepEqual(
-      store.claims.map((claim) => claim.status),
-      ["failed", "failed", "failed"]
-    );
+    assert.equal(store.claims.length, 0);
     gateway.failTokens.clear();
     assert.equal((await faucet.claim(address, "1.2.3.4")).status, "sent");
   });
@@ -199,7 +277,31 @@ describe("FaucetService.claim", () => {
       results.map((result) => result.status),
       ["fulfilled", "rejected"]
     );
-    assert.equal((results[1] as PromiseRejectedResult).reason.code, "ADDRESS_ON_COOLDOWN");
+    assert.equal((results[1] as PromiseRejectedResult).reason.code, "CLAIM_IN_PROGRESS");
+  });
+
+  it("refuses new claims while too many are waiting", async () => {
+    const { faucet, gateway } = setup({ ipLimit: 20 });
+    const waiting = Array.from({ length: 10 }, () => faucet.claim(newAddress(), "1.2.3.4"));
+    const error = await rejectsWith(faucet.claim(newAddress(), "1.2.3.4"), "FAUCET_BUSY", 503);
+    assert.equal(error.retryAfterSeconds, 60);
+    await Promise.all(waiting);
+    assert.equal(gateway.sends.length, 20);
+    assert.equal((await faucet.claim(newAddress(), "1.2.3.4")).status, "sent");
+  });
+
+  it("refuses a claim whose turn does not come in time, and never pays it later", async () => {
+    const { faucet, gateway, store } = setup({}, { maxQueueWaitMs: 40 });
+    gateway.publishMs = 60;
+    const slow = faucet.claim(newAddress(), "1.2.3.4");
+    const late = newAddress();
+    await rejectsWith(faucet.claim(late, "1.2.3.4"), "FAUCET_BUSY", 503);
+    assert.equal((await slow).status, "sent", "a claim that has started always finishes");
+    assert.equal(store.claims.length, 1);
+
+    gateway.publishMs = 5;
+    assert.equal((await faucet.claim(late, "1.2.3.4")).status, "sent");
+    assert.deepEqual(gateway.sends.filter((send) => send.to === late).length, 2);
   });
 
   it("never overlaps sends from the faucet account", async () => {
@@ -215,6 +317,38 @@ describe("FaucetService.claim", () => {
     clock.now += 3 * HOUR_MS + 1;
     await faucet.claim(newAddress(), "1.2.3.4");
     assert.equal(store.claims.length, 1);
+  });
+});
+
+describe("FaucetService.receiveIncoming", () => {
+  const transfer = (hash: string, tokenStandard: string, coins: bigint): IncomingTransfer => ({
+    hash,
+    tokenStandard,
+    amount: coins * COIN
+  });
+
+  it("receives the largest ZNN and QSR transfers and leaves dust and other tokens", async () => {
+    const { faucet, gateway } = setup();
+    gateway.incoming = [
+      transfer("small", ZNN_ZTS, 1n),
+      { ...transfer("dust", ZNN_ZTS, 0n), amount: COIN - 1n },
+      transfer("other", "zts1hz3ys62vnc8tdajnwrz6pp", 1_000n),
+      transfer("big", QSR_ZTS, 500n),
+      ...["a", "b", "c", "d"].map((hash) => transfer(hash, ZNN_ZTS, 10n))
+    ];
+    await faucet.receiveIncoming();
+    assert.deepEqual(gateway.received, ["big", "a", "b", "c", "d"]);
+  });
+
+  it("never overlaps a claim, and gives way to waiting claims", async () => {
+    const { faucet, gateway } = setup();
+    gateway.incoming = ["a", "b", "c"].map((hash) => transfer(hash, ZNN_ZTS, 10n));
+    const sweep = faucet.receiveIncoming();
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    await Promise.all([sweep, faucet.claim(newAddress(), "1.2.3.4")]);
+    assert.deepEqual(gateway.received, ["a"]);
+    assert.equal(gateway.sends.length, 2);
+    assert.equal(gateway.maxInFlight, 1);
   });
 });
 

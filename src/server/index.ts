@@ -6,6 +6,7 @@ import { z } from "zod";
 import { clearSessionCookie, login, logout, requireAuth, sessionTokenFromRequest, setSessionCookie, type AuthedRequest } from "./auth.js";
 import { createAccount, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, resetAccountPassword } from "./accounts.js";
 import { ChainActivityService, normalizeChainRpcUrl } from "./chain-activity.js";
+import { clientKey } from "./client-ip.js";
 import { decryptText, encryptText, randomId, sha256 } from "./crypto.js";
 import { buildGenesis, buildNodeConfig, finalizeBlockers, readiness, toPublicPillar } from "./genesis.js";
 import { buildPillarPackage, buildSeedNodePackage, buildSporkPackage } from "./packages.js";
@@ -809,10 +810,11 @@ async function main() {
       response.status(404).json({ error: "The faucet is not enabled on this testnet." });
       return;
     }
-    const retryAfterMs = faucetRequestLimiter.admit(request.ip ?? "unknown");
-    if (retryAfterMs > 0) {
-      response.setHeader("Retry-After", String(Math.ceil(retryAfterMs / 1000)));
-      response.status(429).json({ error: "Too many requests. Please slow down and try again.", code: "RATE_LIMITED" });
+    const client = clientKey(request);
+    const retryAfterSeconds = Math.ceil(faucetRequestLimiter.admit(client) / 1000);
+    if (retryAfterSeconds > 0) {
+      response.setHeader("Retry-After", String(retryAfterSeconds));
+      response.status(429).json({ error: "Too many requests. Please slow down and try again.", code: "RATE_LIMITED", retryAfterSeconds });
       return;
     }
     const parsed = faucetClaimSchema.safeParse(request.body);
@@ -821,7 +823,7 @@ async function main() {
       return;
     }
     try {
-      response.json(await faucet.claim(parsed.data.address, request.ip ?? "unknown"));
+      response.json(await faucet.claim(parsed.data.address, client));
     } catch (error) {
       if (!(error instanceof FaucetError)) {
         console.error("Faucet claim failed:", error);
@@ -952,7 +954,7 @@ async function main() {
       return;
     }
 
-    const addressKey = request.ip ?? "unknown";
+    const addressKey = clientKey(request);
     const accountKey = `${parsed.data.username.trim().toLowerCase()}|${addressKey}`;
     // Count the attempt before verifying so concurrent requests cannot exceed the limit together.
     const retryAfterMs = Math.max(loginLimiterByAddress.admit(addressKey), loginLimiterByAccountAndAddress.admit(accountKey));

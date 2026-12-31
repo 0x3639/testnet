@@ -32,7 +32,7 @@ Zone `zenon.info`, hostname `testnet.zenon.info`:
 
   These are the paths the node agent and operators fetch non-interactively (see [Operator Bootstrap](../README.md#operator-bootstrap) and [Published Files](../README.md#published-files)). If a new agent endpoint is added under a different prefix, add it to this rule or the agent will start hitting challenges. The admin UI and `/api/*` routes outside that list stay behind the WAF.
 
-Note that with the proxy on, the app sees Cloudflare edge addresses as the client IP, so its login rate limiter keys on those. See [Follow-Up: Real Client IPs](#follow-up-real-client-ips).
+Note that with the proxy on, the app's peer is a Cloudflare edge. Its login and faucet limits look past the edge to the visitor; see [Real Client IPs](#real-client-ips).
 
 ## How Authenticated Origin Pulls Works Here
 
@@ -150,6 +150,8 @@ Coolify's Let's Encrypt resolver uses the HTTP-01 challenge on port 80, which is
 2. Only then delete the `cloudflare-mtls.yaml` dynamic configuration. Deleting it first would leave the router pointing at a missing TLS option.
 3. The Cloudflare zone toggle can stay on; it is harmless without an enforcing origin.
 
-## Follow-Up: Real Client IPs
+## Real Client IPs
 
-With the orange cloud on, Traefik's peer address is a Cloudflare edge, and the app's `TRUST_PROXY=uniquelocal` setting trusts only the proxy hop, so the login rate limiter (`AttemptLimiter`) currently keys on Cloudflare edge addresses. Once Authenticated Origin Pulls guarantees that every `testnet.zenon.info` connection came from Cloudflare's network, the `CF-Connecting-IP` header can be trusted for that router, because Cloudflare's edge sets that header itself on every proxied request, whichever zone the request passed through. That is the only downstream trust this plan places in the lockdown; nothing in the app should assume a request also passed this zone's WAF rules. The change is app-side (read the header only when the immediate peer is trusted and the header is present) and should be made after step 5 passes, not before.
+With the orange cloud on, Traefik's peer address is a Cloudflare edge, and the app's `TRUST_PROXY=uniquelocal` setting trusts only the proxy hop, so Express reports the edge as the client. For its login and faucet limits the app therefore reads `CF-Connecting-IP`, but only when that client address is inside Cloudflare's published ranges (`src/server/client-ip.ts`). Cloudflare's edge sets the header itself on every proxied request, whichever zone the request passed through, and a request that reaches the origin directly arrives from an address outside those ranges, so its header is ignored.
+
+This does not depend on Authenticated Origin Pulls. It does depend on Traefik discarding `X-Forwarded-For` from untrusted peers, which is its default; do not enable `forwardedHeaders.insecure` on the entrypoints. If Cloudflare adds a range, visitors behind it are counted under the edge address until the list is updated.

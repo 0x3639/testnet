@@ -323,17 +323,21 @@ export type FaucetStatus =
       /** True when at least one asset can be dripped without going below the balance floor. */
       available: boolean;
       balances: FaucetAmounts;
+      /** Amounts sent per claim; "0" for an asset the faucet does not give out. */
       drip: FaucetAmounts;
       cooldownHours: number;
     };
 
-export type FaucetClaimStatus = "pending" | "sent" | "partial" | "failed";
-
 export interface FaucetClaimResult {
-  status: "sent" | "partial";
+  /**
+   * "partial": one of the assets could not be sent. "unconfirmed": a transfer was handed to the node,
+   * which stopped answering before saying whether it went through.
+   */
+  status: "sent" | "partial" | "unconfirmed";
   address: string;
-  /** Amounts actually sent; an asset that was not sent is "0". */
+  /** Amounts known to be sent; "0" for an asset that was not sent or is unconfirmed. */
   amounts: FaucetAmounts;
+  /** Includes the hash of an unconfirmed transfer. */
   txHashes: { znn?: string; qsr?: string };
 }
 

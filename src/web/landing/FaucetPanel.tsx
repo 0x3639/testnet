@@ -1,10 +1,11 @@
-import { CheckCircle2, Droplets, ExternalLink } from "lucide-react";
-import { FormEvent, useEffect, useState } from "react";
+import { CheckCircle2, Clock3, Droplets, ExternalLink } from "lucide-react";
+import { FormEvent, useState } from "react";
 import type { FaucetClaimResult, FaucetStatus } from "../../shared/types";
-import { api } from "../shared/api";
+import { api, ApiError } from "../shared/api";
 import { formatCoins } from "../shared/format";
 import { AddressValue, Button } from "../shared/ui";
 import { EXPLORER_URL } from "./ChainActivityDashboard";
+import { describeAmounts, describeClaim } from "./faucetText";
 
 function TxLink({ label, hash }: { label: string; hash?: string }) {
   if (!hash) return null;
@@ -16,24 +17,17 @@ function TxLink({ label, hash }: { label: string; hash?: string }) {
   );
 }
 
-export function FaucetPanel() {
-  const [status, setStatus] = useState<FaucetStatus | null>(null);
+export function FaucetPanel({
+  status,
+  onClaimed
+}: {
+  status: Extract<FaucetStatus, { enabled: true }>;
+  onClaimed: () => void;
+}) {
   const [address, setAddress] = useState("");
   const [claiming, setClaiming] = useState(false);
   const [result, setResult] = useState<FaucetClaimResult | null>(null);
   const [error, setError] = useState("");
-
-  function loadStatus() {
-    return api<FaucetStatus>("/api/faucet/status")
-      .then(setStatus)
-      .catch(() => undefined);
-  }
-
-  useEffect(() => {
-    void loadStatus();
-    const interval = window.setInterval(() => void loadStatus(), 30000);
-    return () => window.clearInterval(interval);
-  }, []);
 
   async function claim(event: FormEvent) {
     event.preventDefault();
@@ -47,15 +41,17 @@ export function FaucetPanel() {
           body: JSON.stringify({ address: address.trim() })
         })
       );
-      void loadStatus();
+      onClaimed();
     } catch (err) {
-      setError((err as Error).message);
+      setError(
+        err instanceof ApiError && err.explained
+          ? err.message
+          : "The faucet did not answer. Your claim may still have gone through, so check your balance before trying again."
+      );
     } finally {
       setClaiming(false);
     }
   }
-
-  if (!status?.enabled) return null;
 
   const unavailableReason = !status.online
     ? "The faucet cannot reach the network right now."
@@ -72,13 +68,10 @@ export function FaucetPanel() {
       </div>
       <div className="faucetGrid">
         <form className="panel faucetForm" onSubmit={claim}>
-          <h2>Get testnet ZNN &amp; QSR</h2>
+          <h2>Get testnet {[status.drip.znn !== "0" && "ZNN", status.drip.qsr !== "0" && "QSR"].filter(Boolean).join(" & ")}</h2>
           <p className="mutedText">
-            Each address can claim{" "}
-            <strong className="mono">
-              {formatCoins(status.drip.znn)} ZNN + {formatCoins(status.drip.qsr)} QSR
-            </strong>{" "}
-            once every {status.cooldownHours} hours. Testnet tokens have no value.
+            Each address can claim <strong>{describeAmounts(status.drip)}</strong> once every {status.cooldownHours} hours. Testnet
+            tokens have no value.
           </p>
           <label>
             <span>Your testnet address</span>
@@ -90,35 +83,37 @@ export function FaucetPanel() {
               autoComplete="off"
               spellCheck={false}
             />
+            {looksOff ? <small>Zenon addresses start with "z1".</small> : null}
           </label>
-          {looksOff ? <small className="mutedText">Zenon addresses start with "z1".</small> : null}
           <Button type="submit" icon={<Droplets size={18} />} disabled={claiming || !address.trim() || Boolean(unavailableReason)}>
             {claiming ? "Sending" : "Claim"}
           </Button>
           {unavailableReason ? <div className="alert">{unavailableReason}</div> : null}
-          {error ? <div className="alert">{error}</div> : null}
+          {error ? (
+            <div className="alert" role="alert">
+              {error}
+            </div>
+          ) : null}
           {result ? (
             <div className="faucetResult" role="status">
-              <span className="successLine">
-                <CheckCircle2 size={16} />
-                {result.status === "sent"
-                  ? `Sent ${formatCoins(result.amounts.znn)} ZNN + ${formatCoins(result.amounts.qsr)} QSR`
-                  : `Sent ${result.txHashes.znn ? `${formatCoins(result.amounts.znn)} ZNN` : `${formatCoins(result.amounts.qsr)} QSR`} only; the other asset is unavailable right now`}
+              <span className={`faucetOutcome ${result.status === "sent" ? "ok" : "warn"}`}>
+                {result.status === "unconfirmed" ? <Clock3 size={16} /> : <CheckCircle2 size={16} />}
+                {describeClaim(result)}
               </span>
               <TxLink label="ZNN" hash={result.txHashes.znn} />
               <TxLink label="QSR" hash={result.txHashes.qsr} />
             </div>
           ) : null}
         </form>
-        <div className="panel mutedPanel faucetMeta">
+        <div className="panel faucetMeta">
           <div className="field">
             <span className="ledger">Faucet address</span>
             <AddressValue value={status.address} />
           </div>
           <div className="field">
             <span className="ledger">Balance</span>
-            <strong className="mono">{status.online ? `${formatCoins(status.balances.znn)} ZNN` : "—"}</strong>
-            <strong className="mono">{status.online ? `${formatCoins(status.balances.qsr)} QSR` : "—"}</strong>
+            <span className="mono">{status.online ? `${formatCoins(status.balances.znn)} ZNN` : "—"}</span>
+            <span className="mono">{status.online ? `${formatCoins(status.balances.qsr)} QSR` : "—"}</span>
           </div>
           <small className="mutedText">Send unused testnet funds back to the faucet address to keep it topped up.</small>
         </div>

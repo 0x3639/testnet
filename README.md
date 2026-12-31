@@ -45,7 +45,7 @@ Both paths preapprove the same release repositories (`zenon-network/go-zenon`, `
 - Per-node status reporting from the bootstrap agent.
 - Release repository allowlist, immutable published releases pinned to exact commits, and node-side verification of the built `znnd` binary before it can start.
 - Admin user, pillar, and seed-node deletion.
-- A built-in faucet on the home page that drips testnet ZNN and QSR to any address, with a per-address cooldown and a per-IP claim limit. It is off until `FAUCET_MNEMONIC` is set.
+- A built-in faucet on the home page that drips testnet ZNN and QSR to any address, with a per-address cooldown and a per-IP claim limit. It is off until `FAUCET_MNEMONIC` is set; until then the home page links to the external faucet at `faucet.zenonhub.io`.
 - A local four-node devnet generation script for validating the produced genesis/config artifacts.
 - A machine-readable site overview at `/llms.txt` (source `public/llms.txt`), linked from `robots.txt` and the page head, that gives agents and tooling the RPC endpoints, public files, and the full operator API and bootstrap flow.
 
@@ -110,12 +110,12 @@ npm run account -- create-user --username pillar-a --password "change-me"
 | `PUBLIC_URL` | none | Fixed public origin (for example `https://testnet.example.com`) used in generated bootstrap scripts and manifests. When unset the origin is derived from the request. |
 | `CHAIN_RPC_URL` | `https://rpc.testnet.zenon.info` | JSON-RPC endpoint polled server-side (with short caching) for the home page live chain activity dashboard (`/api/public/chain`). Set to `disabled` to turn off. |
 | `TRUST_PROXY` | `loopback` | Express `trust proxy` setting. Controls which peers may set `X-Forwarded-*` (and therefore the client address used by login rate limiting). Both compose files set `uniquelocal` because the reverse proxy (the bundled Caddy, or Coolify's proxy) reaches the app over a private Docker network; any peer in the trusted range can forge forwarded addresses, so keep it as narrow as your topology allows. |
-| `FAUCET_MNEMONIC` | none (faucet off) | 24-word BIP39 mnemonic of the funded faucet wallet. **Secret.** When set, the home page shows the faucet and `POST /api/faucet/claim` sends from this wallet through `CHAIN_RPC_URL`. The faucet stays off if `CHAIN_RPC_URL` is `disabled`. Give the faucet address fused QSR so sends do not need proof-of-work. |
+| `FAUCET_MNEMONIC` | none (faucet off) | 24-word BIP39 mnemonic of the funded faucet wallet. **Secret.** When set, the home page shows the faucet and `POST /api/faucet/claim` sends from this wallet through `CHAIN_RPC_URL`. The faucet stays off if `CHAIN_RPC_URL` is `disabled`. Use a wallet that holds nothing else, and give its address fused QSR so sends do not need proof-of-work. |
 | `FAUCET_ADDRESS_INDEX` | `0` | HD wallet index of the faucet address. |
-| `FAUCET_DRIP_ZNN`, `FAUCET_DRIP_QSR` | `10`, `100` | Coins sent per claim (decimals allowed, up to 8 places). |
+| `FAUCET_DRIP_ZNN`, `FAUCET_DRIP_QSR` | `10`, `100` | Coins sent per claim (decimals allowed, up to 8 places). `0` leaves that asset out; they cannot both be `0`. |
 | `FAUCET_MIN_BALANCE_ZNN`, `FAUCET_MIN_BALANCE_QSR` | `100`, `1000` | Balance floor in coins. An asset that would drop below its floor is not sent; a claim with neither asset available is refused. |
 | `FAUCET_COOLDOWN_HOURS` | `24` | Hours before the same address can claim again. |
-| `FAUCET_IP_LIMIT`, `FAUCET_IP_WINDOW_HOURS` | `5`, `24` | Claims allowed per client address within the window. The client address comes from `TRUST_PROXY`. |
+| `FAUCET_IP_LIMIT`, `FAUCET_IP_WINDOW_HOURS` | `5`, `24` | Claims allowed per client address within the window; see [Client Addresses](#client-addresses). |
 | `COOKIE_SECURE` | `false` | Set to `true` when served over HTTPS so the session cookie is only sent over TLS. |
 | `ALLOWED_REPO_HOSTS` | `github.com` | Comma-separated hosts that release repositories may live on. |
 | `ALLOWED_REPOS` | `zenon-network/go-zenon`, `digitalSloth/go-zenon`, `0x3639/go-zenon`, `0x3639/go-zenon-v1`, `hypercore-one/deployment` (plus `GO_ZENON_REPO` / `DEPLOYMENT_REPO` while this and `ALLOWED_REPO_HOSTS` are unset) | Comma-separated repository URLs an admin may publish (host compared case-insensitively, path exactly). Setting it replaces the default list; set to `*` to allow any repository on an allowed host. |
@@ -123,9 +123,18 @@ npm run account -- create-user --username pillar-a --password "change-me"
 
 The container runs the server as the unprivileged `node` user. The entrypoint starts as root only long enough to fix ownership of the data volume, so volumes created by earlier root-only images keep working without manual changes.
 
-Faucet claims are recorded in `faucet-claims.json` in `DATA_DIR`. Only claims still inside the cooldown or IP window are kept. Claims that sent nothing do not count against the address or IP. Besides the claim limits, `POST /api/faucet/claim` accepts at most 10 requests per client address per minute.
-
 Login is rate limited: 10 attempts per account from one address, or 50 attempts from one address, within 15 minutes; further attempts return `429` until the window expires. At most 8 password checks run concurrently.
+
+### Faucet Operation
+
+- **Funding.** Send ZNN and QSR to the faucet address, which is shown on the home page and logged at startup. The faucet receives transfers of at least 1 ZNN or 1 QSR by itself, at startup and every 5 minutes (the 5 largest each time). Until then they are not part of its balance.
+- **Plasma.** Fuse QSR for the faucet address. Without enough plasma each transfer needs proof-of-work, which can take tens of seconds of one CPU core. It runs outside the main thread, so the site stays responsive, but claims slow down.
+- **Claims.** Claims are paid one at a time. At most 10 can wait, and one that waits longer than 30 seconds is refused. Claims are recorded in `faucet-claims.json` in `DATA_DIR` while they are inside the cooldown or IP window. A claim that sent nothing does not count. A claim whose transfer the node never confirmed does count, because it may have gone through. Claims made before a relaunch do not count on the new chain. If the file is damaged, it is renamed to `faucet-claims.corrupt-<time>.json` and the site starts with the claims that could still be read.
+- **Request limit.** `POST /api/faucet/claim` accepts at most 10 requests per client address per minute.
+
+### Client Addresses
+
+The login and faucet limits count per visitor. The visitor is the client address Express derives through `TRUST_PROXY`; if that is a Cloudflare edge, it is the address Cloudflare reports in `CF-Connecting-IP`. The header is ignored from any other peer. IPv6 visitors are counted per `/64`. Cloudflare's published ranges are listed in `src/server/client-ip.ts`.
 
 ## Release Repository Policy
 

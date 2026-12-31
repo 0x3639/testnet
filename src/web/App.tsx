@@ -4,6 +4,7 @@ import type { AdminOverview, AuthUser, PublicStats, Role, UserOverview } from ".
 import { AdminApp } from "./admin/AdminApp";
 import { ChainActivityDashboard } from "./landing/ChainActivityDashboard";
 import { FaucetPanel } from "./landing/FaucetPanel";
+import { useFaucetStatus } from "./landing/useFaucetStatus";
 import { ZenonMonolith } from "./landing/ZenonMonolith";
 import { api, type RefreshState, type Session } from "./shared/api";
 import { bootstrapCommand, copy, download, formatUtc, isHttpUrl, repoShortName } from "./shared/format";
@@ -75,6 +76,7 @@ const RPC_ENDPOINTS = [
 function Landing({ onLogin }: { onLogin: (session: Session) => void }) {
   const [showLogin, setShowLogin] = useState(false);
   const [stats, setStats] = useState<PublicStats | null>(null);
+  const { status: faucet, reload: reloadFaucet } = useFaucetStatus();
 
   useEffect(() => {
     let cancelled = false;
@@ -132,7 +134,7 @@ function Landing({ onLogin }: { onLogin: (session: Session) => void }) {
           <ZenonMonolith />
         </section>
 
-        <FaucetPanel />
+        {faucet?.enabled ? <FaucetPanel status={faucet} onClaimed={reloadFaucet} /> : null}
 
         <ChainActivityDashboard />
 
@@ -180,6 +182,13 @@ function Landing({ onLogin }: { onLogin: (session: Session) => void }) {
         </section>
 
         <section className="linkCards">
+          {faucet && !faucet.enabled ? (
+            <a className="linkCard" href="https://faucet.zenonhub.io/" target="_blank" rel="noreferrer">
+              <span className="ledger">Faucet</span>
+              <strong>Get testnet ZNN &amp; QSR</strong>
+              <span className="linkCardUrl mono">faucet.zenonhub.io</span>
+            </a>
+          ) : null}
           <a className="linkCard" href="https://explorer.testnet.zenon.info" target="_blank" rel="noreferrer">
             <span className="ledger">Explorer</span>
             <strong>Track momentums &amp; transactions</strong>

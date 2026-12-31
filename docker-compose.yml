@@ -19,10 +19,16 @@ services:
       TRUST_PROXY: ${TRUST_PROXY:-uniquelocal}
       ALLOWED_REPOS: ${ALLOWED_REPOS:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
-      # Optional built-in faucet; off while FAUCET_MNEMONIC is empty. See the README for the other FAUCET_* settings.
+      # Optional built-in faucet; off while FAUCET_MNEMONIC is empty. The rest default as described in the README.
       FAUCET_MNEMONIC: ${FAUCET_MNEMONIC:-}
+      FAUCET_ADDRESS_INDEX: ${FAUCET_ADDRESS_INDEX:-}
       FAUCET_DRIP_ZNN: ${FAUCET_DRIP_ZNN:-}
       FAUCET_DRIP_QSR: ${FAUCET_DRIP_QSR:-}
+      FAUCET_MIN_BALANCE_ZNN: ${FAUCET_MIN_BALANCE_ZNN:-}
+      FAUCET_MIN_BALANCE_QSR: ${FAUCET_MIN_BALANCE_QSR:-}
+      FAUCET_COOLDOWN_HOURS: ${FAUCET_COOLDOWN_HOURS:-}
+      FAUCET_IP_LIMIT: ${FAUCET_IP_LIMIT:-}
+      FAUCET_IP_WINDOW_HOURS: ${FAUCET_IP_WINDOW_HOURS:-}
     volumes:
       - testnet-data:/app/data
 

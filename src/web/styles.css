@@ -1309,13 +1309,7 @@ td:not([colspan]) {
 .faucetGrid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 12px;
-}
-
-@media (max-width: 760px) {
-  .faucetGrid {
-    grid-template-columns: 1fr;
-  }
+  gap: 0.75rem;
 }
 
 .faucetForm,
@@ -1326,47 +1320,45 @@ td:not([colspan]) {
 }
 
 .faucetForm {
-  gap: 14px;
-}
-
-.faucetForm h2 {
-  font-size: 1.3rem;
+  gap: 1rem;
 }
 
 .faucetForm p {
   margin: 0;
 }
 
-.faucetMeta {
-  gap: 18px;
+.faucetForm p strong {
+  color: var(--fp-text-strong);
 }
 
-.faucetMeta .field strong {
-  font-size: 1.05rem;
+.faucetForm .btn {
+  justify-self: start;
+}
+
+.faucetMeta {
+  gap: 1.25rem;
 }
 
 .faucetResult {
-  gap: 8px;
+  justify-items: start;
+  gap: 0.5rem;
+  font-size: var(--fp-ui-fsize-small);
 }
 
-.faucetResult .successLine {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-}
-
+.faucetOutcome,
 .faucetTxLink {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: var(--green);
-  font-size: 0.88rem;
-  text-decoration: none;
+  gap: 0.5rem;
 }
 
-.faucetTxLink:hover {
-  text-decoration: underline;
+.faucetOutcome svg,
+.faucetTxLink svg {
+  flex: none;
+}
+
+.faucetTxLink:not(:hover) {
+  text-decoration: none;
 }
 
 .landingFiles {
@@ -2647,6 +2639,7 @@ button:is(.checklistRow, .attentionRow, .artifactRow):focus-visible {
   .landingHero,
   .chainChartsGrid,
   .chainSplitRow,
+  .faucetGrid,
   .pageGrid {
     grid-template-columns: minmax(0, 1fr);
   }
