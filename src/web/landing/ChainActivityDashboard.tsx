@@ -104,7 +104,7 @@ function PlasmaChartCard({ snapshot }: { snapshot: ChainActivitySnapshot }) {
       <div className="chainCardHead">
         <div>
           <span className="ledger">Dynamic Plasma {chain?.dynamicPlasmaActive ? "· v2 active" : "· v1 static"}</span>
-          <h2>Plasma Cost &amp; Capacity</h2>
+          <h2>Plasma cost &amp; capacity</h2>
         </div>
         <div className="chartReadout mono">
           {hovered ? (
@@ -139,8 +139,8 @@ function PlasmaChartCard({ snapshot }: { snapshot: ChainActivitySnapshot }) {
         <svg viewBox={`0 0 ${width} ${height}`} className="chainSvg" role="img" aria-label="Dynamic plasma fusion and PoW price multiplier over recent momentums">
           <defs>
             <linearGradient id="znnFusionFill" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="#00d557" stopOpacity="0.24" />
-              <stop offset="100%" stopColor="#00d557" stopOpacity="0" />
+              <stop offset="0%" stopColor="var(--fp-accent-brand)" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="var(--fp-accent-brand)" stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -151,7 +151,7 @@ function PlasmaChartCard({ snapshot }: { snapshot: ChainActivitySnapshot }) {
                 x2={width - 12}
                 y1={tick.y}
                 y2={tick.y}
-                stroke={tick.value === 1 ? "rgba(163, 172, 167, 0.32)" : "rgba(49, 55, 53, 0.7)"}
+                stroke={tick.value === 1 ? "var(--fp-border-strong)" : "var(--fp-ink-line)"}
                 strokeDasharray={tick.value === 1 ? "4 4" : undefined}
                 strokeWidth={1}
               />
@@ -163,13 +163,13 @@ function PlasmaChartCard({ snapshot }: { snapshot: ChainActivitySnapshot }) {
 
           {geometry.fusionArea ? <path d={geometry.fusionArea} fill="url(#znnFusionFill)" /> : null}
           {geometry.fusionPath ? (
-            <path d={geometry.fusionPath} fill="none" stroke="#00d557" strokeWidth={2} strokeLinejoin="round" />
+            <path d={geometry.fusionPath} fill="none" stroke="var(--fp-accent-brand)" strokeWidth={2} strokeLinejoin="round" />
           ) : null}
           {geometry.workPath ? (
             <path
               d={geometry.workPath}
               fill="none"
-              stroke="#f91690"
+              stroke="var(--fp-accent-tertiary-brand)"
               strokeWidth={1.8}
               strokeDasharray="6 4"
               strokeLinejoin="round"
@@ -178,9 +178,9 @@ function PlasmaChartCard({ snapshot }: { snapshot: ChainActivitySnapshot }) {
 
           {hovered ? (
             <g>
-              <line x1={hovered.x} x2={hovered.x} y1={10} y2={height - 20} stroke="rgba(244, 247, 245, 0.28)" strokeWidth={1} />
-              <circle cx={hovered.x} cy={hovered.fusionY} r={3.8} fill="#00d557" stroke="#151515" strokeWidth={1.5} />
-              <circle cx={hovered.x} cy={hovered.workY} r={3.5} fill="#f91690" stroke="#151515" strokeWidth={1.5} />
+              <line x1={hovered.x} x2={hovered.x} y1={10} y2={height - 20} stroke="var(--fp-text-muted)" strokeWidth={1} />
+              <circle cx={hovered.x} cy={hovered.fusionY} r={3.8} fill="var(--fp-accent-brand)" stroke="var(--fp-ink)" strokeWidth={1.5} />
+              <circle cx={hovered.x} cy={hovered.workY} r={3.5} fill="var(--fp-accent-tertiary-brand)" stroke="var(--fp-ink)" strokeWidth={1.5} />
             </g>
           ) : null}
 
@@ -214,7 +214,7 @@ function PlasmaChartCard({ snapshot }: { snapshot: ChainActivitySnapshot }) {
 
       <div className="capacityBox">
         <div className="capacityHeader">
-          <span className="ledger">Momentum Base Plasma Load</span>
+          <span className="ledger">Momentum base plasma load</span>
           <span className="mono mutedText">
             Latest {formatCompactNumber(plasma.lastMomentumBasePlasma)} · Peak {peakPct.toFixed(1)}% of {formatCompactNumber(maxCap)}
           </span>
@@ -228,13 +228,13 @@ function PlasmaChartCard({ snapshot }: { snapshot: ChainActivitySnapshot }) {
         </div>
         <div className="microGrid">
           <div className="microStat">
-            <span className="ledger">Network Fused</span>
+            <span className="ledger">Network fused</span>
             <strong className="mono">
               {chain?.totalFusedQsr !== undefined ? `${formatCompactNumber(chain.totalFusedQsr)} QSR` : "—"}
             </strong>
           </div>
           <div className="microStat">
-            <span className="ledger">Std Tx Cost</span>
+            <span className="ledger">Std tx cost</span>
             <strong className="mono">{plasma.standardTxFusedQsr.toFixed(1)} QSR / {formatCompactNumber(plasma.standardTxPowDifficulty)}</strong>
           </div>
           <div className="microStat">
@@ -246,7 +246,7 @@ function PlasmaChartCard({ snapshot }: { snapshot: ChainActivitySnapshot }) {
             </strong>
           </div>
           <div className="microStat">
-            <span className="ledger">Max Step</span>
+            <span className="ledger">Max step</span>
             <strong className="mono">{variables ? `±${variables.maxPriceChangePercent}% / m` : "—"}</strong>
           </div>
         </div>
@@ -283,7 +283,7 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
       <div className="chainCardHead">
         <div>
           <span className="ledger">Last {cadence.windowMomentums} momentums (~{windowMinutes}m)</span>
-          <h2>Transactions &amp; Cadence</h2>
+          <h2>Transactions &amp; cadence</h2>
         </div>
         <div className="chartReadout mono">
           {hoveredPoint ? (
@@ -320,14 +320,14 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
 
       <div className="dualChartWrap" onMouseLeave={() => setHoverIndex(null)}>
         <div className="subChartLabel">
-          <span className="ledger">Account Blocks / Momentum</span>
+          <span className="ledger">Account blocks / momentum</span>
           <span className="mono mutedText">
             peak {txGeometry.maxTx.toLocaleString("en-US")} ({formatTps(peakTps)} TPS)
           </span>
         </div>
         <svg viewBox={`0 0 ${width} ${txHeight}`} className="chainSvg" role="img" aria-label="Transactions per momentum over recent window">
-          <line x1={40} x2={width - 12} y1={txGeometry.baselineY} y2={txGeometry.baselineY} stroke="rgba(49, 55, 53, 0.85)" strokeWidth={1} />
-          <line x1={40} x2={width - 12} y1={12} y2={12} stroke="rgba(49, 55, 53, 0.45)" strokeDasharray="3 4" strokeWidth={1} />
+          <line x1={40} x2={width - 12} y1={txGeometry.baselineY} y2={txGeometry.baselineY} stroke="var(--fp-ink-raised)" strokeWidth={1} />
+          <line x1={40} x2={width - 12} y1={12} y2={12} stroke="var(--fp-ink-line)" strokeDasharray="3 4" strokeWidth={1} />
           <text x={34} y={16} textAnchor="end" className="svgAxisLabel">
             {txGeometry.maxTx >= 10_000 ? formatCompactNumber(txGeometry.maxTx) : txGeometry.maxTx > 0 ? txGeometry.maxTx : 1}
           </text>
@@ -339,12 +339,12 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
             const isHovered = hoverIndex === idx;
             const fill =
               bar.tone === "fused"
-                ? "#00d557"
+                ? "var(--fp-accent-brand)"
                 : bar.tone === "pow"
-                  ? "#f91690"
+                  ? "var(--fp-accent-tertiary-brand)"
                   : bar.tone === "mixed"
-                    ? "#38bdf8"
-                    : "rgba(163, 172, 167, 0.16)";
+                    ? "var(--fp-accent-secondary-brand)"
+                    : "var(--fp-ink-line)";
             return (
               <g key={bar.point.height}>
                 {isHovered ? (
@@ -353,7 +353,7 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
                     y={8}
                     width={bar.width + 2}
                     height={txGeometry.baselineY - 8}
-                    fill="rgba(244, 247, 245, 0.08)"
+                    fill="var(--fp-ink-line)"
                   />
                 ) : null}
                 <rect
@@ -385,17 +385,18 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
         </svg>
 
         <div className="subChartLabel">
-          <span className="ledger">Momentum Interval (target {cadence.targetIntervalSec}s)</span>
+          <span className="ledger">Momentum interval (target {cadence.targetIntervalSec}s)</span>
           <span className="mono mutedText">avg {cadence.avgIntervalSec !== null ? `${cadence.avgIntervalSec.toFixed(1)}s` : "—"}</span>
         </div>
         <svg viewBox={`0 0 ${width} ${cadenceHeight}`} className="chainSvg" role="img" aria-label="Seconds between consecutive momentums">
-          <line x1={40} x2={width - 12} y1={cadenceGeometry.baselineY} y2={cadenceGeometry.baselineY} stroke="rgba(49, 55, 53, 0.85)" strokeWidth={1} />
+          <line x1={40} x2={width - 12} y1={cadenceGeometry.baselineY} y2={cadenceGeometry.baselineY} stroke="var(--fp-ink-raised)" strokeWidth={1} />
           <line
             x1={40}
             x2={width - 12}
             y1={cadenceGeometry.targetY}
             y2={cadenceGeometry.targetY}
-            stroke="rgba(0, 213, 87, 0.5)"
+            stroke="var(--fp-accent-brand)"
+            strokeOpacity={0.5}
             strokeDasharray="4 4"
             strokeWidth={1}
           />
@@ -410,12 +411,12 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
             const isHovered = hoverIndex === idx;
             const fill =
               bar.tone === "ontime"
-                ? "rgba(0, 213, 87, 0.72)"
+                ? "var(--fp-zen-8)"
                 : bar.tone === "slip"
-                  ? "#f7c948"
+                  ? "var(--fp-status-warning)"
                   : bar.tone === "stall"
-                    ? "#ff5470"
-                    : "rgba(163, 172, 167, 0.25)";
+                    ? "var(--fp-status-error)"
+                    : "var(--fp-ink-raised)";
             return (
               <g key={bar.point.height}>
                 {isHovered ? (
@@ -424,7 +425,7 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
                     y={6}
                     width={bar.width + 2}
                     height={cadenceGeometry.baselineY - 6}
-                    fill="rgba(244, 247, 245, 0.1)"
+                    fill="var(--fp-ink-line)"
                   />
                 ) : null}
                 <rect
@@ -452,19 +453,19 @@ function ActivityCadenceCard({ snapshot }: { snapshot: ChainActivitySnapshot }) 
 
       <div className="microGrid">
         <div className="microStat">
-          <span className="ledger">On-Time Rate</span>
+          <span className="ledger">On-time rate</span>
           <strong className="mono">{cadence.onTimeRatePct !== null ? `${cadence.onTimeRatePct.toFixed(1)}%` : "—"}</strong>
         </div>
         <div className="microStat">
-          <span className="ledger">Missed Slots</span>
+          <span className="ledger">Missed slots</span>
           <strong className={`mono ${cadence.missedSlots > 0 ? "toneWarn" : "toneOk"}`}>{cadence.missedSlots}</strong>
         </div>
         <div className="microStat">
-          <span className="ledger">Max Gap</span>
+          <span className="ledger">Max gap</span>
           <strong className="mono">{cadence.maxIntervalSec !== null ? `${cadence.maxIntervalSec}s` : "—"}</strong>
         </div>
         <div className="microStat">
-          <span className="ledger">Active Momentums</span>
+          <span className="ledger">Active momentums</span>
           <strong className="mono">
             {activity.nonEmptyMomentums}/{cadence.windowMomentums}
           </strong>
@@ -499,7 +500,7 @@ function PillarHealthPanel({ snapshot, fetchedAgeSec }: { snapshot: ChainActivit
       <div className="chainCardHead">
         <div>
           <span className="ledger">Consensus &amp; momentum producers</span>
-          <h2>Pillar Health</h2>
+          <h2>Pillar health</h2>
         </div>
         {pillars ? (
           <div className="chartReadout mono">
@@ -576,9 +577,9 @@ function PillarHealthPanel({ snapshot, fetchedAgeSec }: { snapshot: ChainActivit
               <tr>
                 <th>Pillar</th>
                 <th>Status</th>
-                <th>Epoch Efficiency</th>
+                <th>Epoch efficiency</th>
                 <th>Last 120m</th>
-                <th>Last Seen</th>
+                <th>Last seen</th>
                 <th>Weight</th>
               </tr>
             </thead>
@@ -652,7 +653,7 @@ function SporksAndTransactionsRow({ snapshot }: { snapshot: ChainActivitySnapsho
         <div className="chainCardHead">
           <div>
             <span className="ledger">Protocol features</span>
-            <h2>On-Chain Sporks</h2>
+            <h2>On-chain sporks</h2>
           </div>
           <span className="mono mutedText">
             {sporks.filter((s) => s.enforced).length}/{sporks.length} enforced
@@ -690,7 +691,7 @@ function SporksAndTransactionsRow({ snapshot }: { snapshot: ChainActivitySnapsho
         <div className="chainCardHead">
           <div>
             <span className="ledger">Recent account blocks</span>
-            <h2>Latest Transactions</h2>
+            <h2>Latest transactions</h2>
           </div>
           <a className="explorerInlineLink mono" href={EXPLORER_URL} target="_blank" rel="noreferrer">
             Explorer <ExternalLink size={14} />
@@ -700,7 +701,7 @@ function SporksAndTransactionsRow({ snapshot }: { snapshot: ChainActivitySnapsho
         {totalBase > 0 ? (
           <div className="plasmaMixBox">
             <div className="capacityHeader">
-              <span className="ledger">Plasma Payment Mix (Detailed Window)</span>
+              <span className="ledger">Plasma payment mix (detailed window)</span>
               <span className="mono mutedText">
                 Fused {fusedShare.toFixed(0)}% · PoW {powShare.toFixed(0)}%
               </span>
@@ -893,7 +894,7 @@ export function ChainActivityDashboard() {
           <div className="chainKpiGrid">
             <div className="statTile kpiTile">
               <div className="kpiHead">
-                <span className="ledger">Momentum Height</span>
+                <span className="ledger">Momentum height</span>
                 <Layers size={15} className="mutedText" />
               </div>
               <strong className="mono">#{chain.frontierHeight.toLocaleString("en-US")}</strong>
@@ -905,7 +906,7 @@ export function ChainActivityDashboard() {
 
             <div className="statTile kpiTile">
               <div className="kpiHead">
-                <span className="ledger">Momentum Cadence</span>
+                <span className="ledger">Momentum cadence</span>
                 <Activity size={15} className="mutedText" />
               </div>
               <strong className={`mono tone-${cadenceTone(cadence?.avgIntervalSec ?? null)}`}>
@@ -932,7 +933,7 @@ export function ChainActivityDashboard() {
 
             <div className="statTile kpiTile">
               <div className="kpiHead">
-                <span className="ledger">Fusion Plasma Cost</span>
+                <span className="ledger">Fusion plasma cost</span>
                 <Flame size={15} className="mutedText" />
               </div>
               <strong className={`mono tone-${priceTone(plasma?.fusionMultiplier ?? 1)}`}>
@@ -947,7 +948,7 @@ export function ChainActivityDashboard() {
 
             <div className="statTile kpiTile">
               <div className="kpiHead">
-                <span className="ledger">PoW Plasma Cost</span>
+                <span className="ledger">PoW plasma cost</span>
                 <Flame size={15} className="mutedText" />
               </div>
               <strong className={`mono tone-${priceTone(plasma?.workMultiplier ?? 1)}`}>
@@ -962,7 +963,7 @@ export function ChainActivityDashboard() {
 
             <div className="statTile kpiTile">
               <div className="kpiHead">
-                <span className="ledger">Pillars Producing</span>
+                <span className="ledger">Pillars producing</span>
                 <ShieldCheck size={15} className="mutedText" />
               </div>
               <strong className={`mono ${pillars && pillars.activeInEpoch < pillars.total ? "tone-warn" : "tone-ok"}`}>

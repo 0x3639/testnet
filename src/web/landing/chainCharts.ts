@@ -1,16 +1,18 @@
 import type { ChainMomentumPoint } from "../../shared/types";
 
+// Fluid Plasma ramp steps, ordered so any two of the first eight stay apart on the ink surface,
+// including under simulated protanopia and deuteranopia.
 export const PILLAR_PALETTE = [
-  "#00d557",
-  "#27e6c0",
-  "#38bdf8",
-  "#5b8cff",
-  "#a78bfa",
-  "#f472b6",
-  "#f7c948",
-  "#fb923c",
-  "#a3e635",
-  "#2dd4bf"
+  "var(--fp-zen-5)",
+  "var(--fp-plasma-7)",
+  "var(--fp-plasma-4)",
+  "var(--fp-zen-9)",
+  "var(--fp-quasar-8)",
+  "var(--fp-silica-12)",
+  "var(--fp-amber-6)",
+  "var(--fp-quasar-5)",
+  "var(--fp-amber-8)",
+  "var(--fp-quasar-4)"
 ] as const;
 
 const KNOWN_CONTRACTS: Record<string, string> = {

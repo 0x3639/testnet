@@ -1,5 +1,6 @@
-import { LogOut, Server } from "lucide-react";
+import { LogOut } from "lucide-react";
 import type { AuthUser } from "../../shared/types";
+import { ZenonMark } from "../shared/ui";
 import { SECTION_IDS, SECTION_LABELS, type SectionId } from "./sections";
 
 export function Sidebar({
@@ -18,9 +19,7 @@ export function Sidebar({
   return (
     <aside className="sidebar adminSidebar">
       <div className="brand">
-        <div className="logoBox">
-          <Server size={22} />
-        </div>
+        <ZenonMark />
         <div>
           <strong>NoM Testnet</strong>
           <span>Admin console</span>

@@ -1,0 +1,42 @@
+@font-face {
+  font-family: "Giphurs";
+  src: url("./fonts/giphurs-latin.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "CodexMono";
+  src: url("./fonts/codexmono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Metric-matched fallbacks, so text does not reflow when the web fonts arrive. */
+@font-face {
+  font-family: "Giphurs Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue"), local("Helvetica");
+  size-adjust: 105.15%;
+  ascent-override: 95.11%;
+  descent-override: 26.38%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Giphurs Heading Fallback";
+  src: local("Arial Bold"), local("Liberation Sans Bold"), local("Helvetica Neue Bold"), local("Helvetica Bold");
+  size-adjust: 100.49%;
+  ascent-override: 99.51%;
+  descent-override: 27.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "CodexMono Fallback";
+  src: local("Courier New"), local("Liberation Mono"), local("Consolas");
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}

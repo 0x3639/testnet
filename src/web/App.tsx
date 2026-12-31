@@ -1,12 +1,13 @@
-import { ArrowLeft, Copy, Download, FileJson, KeyRound, LogOut, Server, Shield, Terminal, UserPlus } from "lucide-react";
+import { ArrowLeft, Copy, Download, FileJson, KeyRound, LogOut, Terminal, UserPlus } from "lucide-react";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import type { AdminOverview, AuthUser, PublicStats, Role, UserOverview } from "../shared/types";
 import { AdminApp } from "./admin/AdminApp";
 import { ChainActivityDashboard } from "./landing/ChainActivityDashboard";
 import { FaucetPanel } from "./landing/FaucetPanel";
+import { ZenonMonolith } from "./landing/ZenonMonolith";
 import { api, type RefreshState, type Session } from "./shared/api";
 import { bootstrapCommand, copy, download, formatUtc, isHttpUrl, repoShortName } from "./shared/format";
-import { AddressValue, Button, EndpointRow, StatTile } from "./shared/ui";
+import { AddressValue, Button, EndpointRow, StatTile, ZenonMark } from "./shared/ui";
 
 function Login({ onLogin, onBack }: { onLogin: (session: Session) => void; onBack?: () => void }) {
   const [username, setUsername] = useState("");
@@ -35,9 +36,7 @@ function Login({ onLogin, onBack }: { onLogin: (session: Session) => void; onBac
   return (
     <main className="login">
       <section className="loginPanel">
-        <div className="brandMark">
-          <Shield size={34} />
-        </div>
+        <ZenonMark />
         <h1>Zenon Testnet Builder</h1>
         <form onSubmit={submit} className="stack">
           <label>
@@ -103,9 +102,7 @@ function Landing({ onLogin }: { onLogin: (session: Session) => void }) {
     <div className="landing">
       <header className="landingTopbar">
         <div className="brand">
-          <div className="logoBox">
-            <Server size={22} />
-          </div>
+          <ZenonMark />
           <div>
             <strong>Zenon Testnet</strong>
             <span>Network of Momentum</span>
@@ -118,18 +115,21 @@ function Landing({ onLogin }: { onLogin: (session: Session) => void }) {
 
       <main className="landingMain">
         <section className="landingHero">
-          <span className="ledger">Public testnet</span>
-          <h1>Build on the Network of Momentum</h1>
-          <p>
-            A community-run Zenon testnet for wallets, tooling, and protocol experiments. Connect over RPC, fund an
-            address from the faucet, and start sending transactions.
-          </p>
-          <div className="endpointBlock">
-            {RPC_ENDPOINTS.map((endpoint) => (
-              <EndpointRow key={endpoint.url} label={endpoint.label} url={endpoint.url} />
-            ))}
-            <small className="endpointNote">Standard TLS ports — nothing to append.</small>
+          <div className="heroCopy">
+            <span className="heroKicker">Public testnet</span>
+            <h1>Build on the Network of Momentum</h1>
+            <p>
+              A community-run Zenon testnet for wallets, tooling, and protocol experiments. Connect over RPC, fund an
+              address from the faucet, and start sending transactions.
+            </p>
+            <div className="endpointBlock">
+              {RPC_ENDPOINTS.map((endpoint) => (
+                <EndpointRow key={endpoint.url} label={endpoint.label} url={endpoint.url} />
+              ))}
+              <small className="endpointNote">Standard TLS ports — nothing to append.</small>
+            </div>
           </div>
+          <ZenonMonolith />
         </section>
 
         <FaucetPanel />
@@ -236,9 +236,7 @@ function Shell({ user, children, onLogout }: { user: AuthUser; children: React.R
     <div className="appShell">
       <aside className="sidebar">
         <div className="brand">
-          <div className="logoBox">
-            <Server size={22} />
-          </div>
+          <ZenonMark />
           <div>
             <strong>NoM Testnet</strong>
             <span>{user.role}</span>
@@ -307,10 +305,10 @@ function OperatorView({ session, refresh }: { session: UserOverview; refresh: ()
         {session.pillar ? (
           <div className="panel">
             <div className="detailGrid">
-              <Field label="Pillar Address" value={<AddressValue value={session.pillar.pillarAddress} />} />
-              <Field label="Reward Address" value={<AddressValue value={session.pillar.rewardAddress} />} />
-              <Field label="Producer Address" value={<AddressValue value={session.pillar.producerAddress} />} />
-              <Field label="Producer Index" value={<span className="mono">{session.pillar.producerIndex}</span>} />
+              <Field label="Pillar address" value={<AddressValue value={session.pillar.pillarAddress} />} />
+              <Field label="Reward address" value={<AddressValue value={session.pillar.rewardAddress} />} />
+              <Field label="Producer address" value={<AddressValue value={session.pillar.producerAddress} />} />
+              <Field label="Producer index" value={<span className="mono">{session.pillar.producerIndex}</span>} />
             </div>
             <div className="toolbar">
               <Button icon={<Download size={18} />} onClick={() => download("/api/pillar/package")}>
@@ -326,7 +324,7 @@ function OperatorView({ session, refresh }: { session: UserOverview; refresh: ()
               <div className="bootstrapBlock">
                 <div className="panelHeader">
                   <div>
-                    <span className="ledger">Node Bootstrap</span>
+                    <span className="ledger">Node bootstrap</span>
                     <h2>Install command</h2>
                   </div>
                   <Terminal size={20} />
@@ -339,8 +337,8 @@ function OperatorView({ session, refresh }: { session: UserOverview; refresh: ()
           <div className="panel">
             <div className="detailGrid">
               <Field label="Public IP" value={<span className="mono">{session.seedNode.publicIp}</span>} />
-              <Field label="P2P Port" value={<span className="mono">{session.seedNode.p2pPort}</span>} />
-              <Field label="Public Key" value={<AddressValue value={session.seedNode.publicKey} />} />
+              <Field label="P2P port" value={<span className="mono">{session.seedNode.p2pPort}</span>} />
+              <Field label="Public key" value={<AddressValue value={session.seedNode.publicKey} />} />
               <Field label="Enode" value={<AddressValue value={session.seedNode.enode} />} />
               <Field label="Multiaddr" value={<AddressValue value={session.seedNode.multiaddr} />} />
             </div>
@@ -358,7 +356,7 @@ function OperatorView({ session, refresh }: { session: UserOverview; refresh: ()
               <div className="bootstrapBlock">
                 <div className="panelHeader">
                   <div>
-                    <span className="ledger">Node Bootstrap</span>
+                    <span className="ledger">Node bootstrap</span>
                     <h2>Install command</h2>
                   </div>
                   <Terminal size={20} />
@@ -416,16 +414,16 @@ function OperatorView({ session, refresh }: { session: UserOverview; refresh: ()
       </section>
       {session.seedNode && !session.pillar ? (
         <section className="panel mutedPanel">
-          <span className="ledger">Seed Node</span>
+          <span className="ledger">Seed node</span>
           <div className="detailGrid singleColumn">
             <Field label="Producer" value={<span className="mutedText">Not used</span>} />
-            <Field label="Pillar Wallet" value={<span className="mutedText">Not used</span>} />
+            <Field label="Pillar wallet" value={<span className="mutedText">Not used</span>} />
             <Field label="Seeder" value={<span className="mono">Managed enode + multiaddr</span>} />
           </div>
         </section>
       ) : (
         <section className="panel mutedPanel">
-          <span className="ledger">{hasNode ? "Allocation" : "Pillar Allocation"}</span>
+          <span className="ledger">{hasNode ? "Allocation" : "Pillar allocation"}</span>
           <div className="amountRows">
             <AmountRow label="Pillar" znn="50,000" qsr="500,000" />
             <AmountRow label="Fused Producer" qsr="1,000" />

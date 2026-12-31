@@ -4,7 +4,7 @@ import type { AuthUser, ManagedUser, Role } from "../../shared/types";
 import { copy, generatePassword, loginUrl } from "../shared/format";
 import { Button } from "../shared/ui";
 import { SectionHeader } from "./SectionHeader";
-import { Tooltip } from "./Tooltip";
+import { TipField, Tooltip } from "./Tooltip";
 import { TIPS } from "./tooltips";
 
 export interface CreateUserInput {
@@ -143,13 +143,14 @@ export function UsersSection({
               </Button>
             </div>
           </label>
-          <label>
-            <span>Role<Tooltip text={TIPS["users.role"]} /></span>
-            <select value={role} onChange={(event) => setRole(event.target.value as Role)}>
-              <option value="user">Operator</option>
-              <option value="admin">Admin</option>
-            </select>
-          </label>
+          <TipField label="Role" tip={TIPS["users.role"]}>
+            {(field) => (
+              <select {...field} value={role} onChange={(event) => setRole(event.target.value as Role)}>
+                <option value="user">Operator</option>
+                <option value="admin">Admin</option>
+              </select>
+            )}
+          </TipField>
           <Button type="submit" icon={<UserPlus size={18} />} disabled={busy === "create"}>
             {busy === "create" ? "Adding" : "Add User"}
           </Button>
