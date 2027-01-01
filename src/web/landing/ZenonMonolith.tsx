@@ -1,3 +1,6 @@
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { createBlob } from "./blobMotion";
+
 interface Face {
   points: string;
   x1: number;
@@ -42,13 +45,97 @@ function Gradient({ id, face, from, to }: { id: string; face: Face; from: string
   );
 }
 
-/** Decorative hero art after the logo on zenon.community, with one of its plasma blobs. */
-export function ZenonMonolith() {
+/** The blob that lives on top of the mark. It is decoration: everything it reacts to works without it. */
+function Blob({ cheers }: { cheers: number }) {
+  const [blob] = useState(createBlob);
+  const [firstPose] = useState(blob.pose);
+  const body = useRef<SVGPathElement>(null);
+  const shadow = useRef<SVGEllipseElement>(null);
+  const cheered = useRef(cheers);
+
+  useEffect(() => {
+    if (cheers > cheered.current) blob.cheer();
+    cheered.current = cheers;
+  }, [blob, cheers]);
+
+  useEffect(() => {
+    const svg = body.current?.ownerSVGElement;
+    if (!svg) return;
+    const stillness = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    let frame = 0;
+    let last = 0;
+
+    const draw = () => {
+      const { path, ground, lift } = blob.pose();
+      body.current?.setAttribute("d", path);
+      shadow.current?.setAttribute("transform", `translate(${ground.x} ${ground.y}) scale(${1 / (1 + lift / 70)})`);
+    };
+    const tick = (now: number) => {
+      // A long gap means the tab was in the background, not that the blob has catching up to do.
+      blob.step(Math.min((now - last) / 1000, 0.05));
+      last = now;
+      draw();
+      frame = requestAnimationFrame(tick);
+    };
+    const update = () => {
+      cancelAnimationFrame(frame);
+      if (stillness.matches) {
+        blob.settle();
+        draw();
+      } else if (visible) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      visible = entries[entries.length - 1].isIntersecting;
+      update();
+    });
+    const notice = (event: PointerEvent) => {
+      if (!visible || event.pointerType === "touch") return;
+      const box = svg.getBoundingClientRect();
+      const scale = svg.viewBox.baseVal.width / box.width;
+      blob.notice({ x: (event.clientX - box.left) * scale, y: (event.clientY - box.top) * scale });
+    };
+    const ignore = () => blob.notice(null);
+
+    observer.observe(svg);
+    stillness.addEventListener("change", update);
+    window.addEventListener("pointermove", notice, { passive: true });
+    document.documentElement.addEventListener("pointerleave", ignore);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      stillness.removeEventListener("change", update);
+      window.removeEventListener("pointermove", notice);
+      document.documentElement.removeEventListener("pointerleave", ignore);
+    };
+  }, [blob]);
+
+  const poke = (event: ReactPointerEvent) => {
+    if (event.button === 0) blob.poke();
+  };
+
+  return (
+    <>
+      <ellipse
+        ref={shadow}
+        className="monolithBlobShadow"
+        rx="36"
+        ry="14"
+        transform={`translate(${firstPose.ground.x} ${firstPose.ground.y})`}
+      />
+      <path ref={body} className="monolithBlob" d={firstPose.path} onPointerDown={poke} />
+    </>
+  );
+}
+
+/** Decorative hero art after the logo on zenon.community, with one of its plasma blobs. Each new cheer makes the blob hop. */
+export function ZenonMonolith({ cheers }: { cheers: number }) {
   return (
     <div className="monolith" aria-hidden="true">
-      <svg className="monolithBlob" viewBox="0 0 64 64">
-        <path d="M33 6c12 0 20 8 24 19 5 15-5 32-24 32S4 45 7 30C10 15 21 6 33 6Z" />
-      </svg>
       <svg className="monolithMark" viewBox="0 0 465.4 437.1">
         <defs>
           {WALLS.map((face, index) => (
@@ -70,6 +157,7 @@ export function ZenonMonolith() {
             <polygon points={face.points} fill={`url(#monolithTop${index})`} />
           </g>
         ))}
+        <Blob cheers={cheers} />
       </svg>
     </div>
   );

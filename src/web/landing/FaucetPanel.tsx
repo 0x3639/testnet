@@ -22,7 +22,7 @@ export function FaucetPanel({
   onClaimed
 }: {
   status: Extract<FaucetStatus, { enabled: true }>;
-  onClaimed: () => void;
+  onClaimed: (result: FaucetClaimResult) => void;
 }) {
   const [address, setAddress] = useState("");
   const [claiming, setClaiming] = useState(false);
@@ -35,13 +35,12 @@ export function FaucetPanel({
     setResult(null);
     setError("");
     try {
-      setResult(
-        await api<FaucetClaimResult>("/api/faucet/claim", {
-          method: "POST",
-          body: JSON.stringify({ address: address.trim() })
-        })
-      );
-      onClaimed();
+      const claimed = await api<FaucetClaimResult>("/api/faucet/claim", {
+        method: "POST",
+        body: JSON.stringify({ address: address.trim() })
+      });
+      setResult(claimed);
+      onClaimed(claimed);
     } catch (err) {
       setError(
         err instanceof ApiError && err.explained
