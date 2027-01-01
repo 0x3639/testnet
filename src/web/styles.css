@@ -1119,32 +1119,25 @@ td:not([colspan]) {
   display: block;
   width: 100%;
   height: auto;
+  overflow: visible;
 }
 
 .monolithBase {
   fill: var(--fp-orbit-0);
 }
 
+/* The rim cuts the blob out of the mark behind it, which is just as green. */
 .monolithBlob {
-  position: absolute;
-  top: 2%;
-  left: 4%;
-  width: 19%;
   fill: var(--fp-accent-brand);
-  animation: blobDrift 9s var(--fp-motion-ease-in-out) infinite;
+  stroke: var(--fp-orbit-0);
+  stroke-width: 11;
+  paint-order: stroke;
+  cursor: pointer;
 }
 
-@keyframes blobDrift {
-  0%,
-  100% {
-    transform: translate(0, 0) rotate(0deg) scale(1);
-  }
-  30% {
-    transform: translate(10%, 12%) rotate(14deg) scale(1.06, 0.95);
-  }
-  65% {
-    transform: translate(-6%, 18%) rotate(-10deg) scale(0.95, 1.06);
-  }
+.monolithBlobShadow {
+  fill: var(--fp-ink);
+  opacity: 0.4;
 }
 
 .endpointBlock {
@@ -2914,8 +2907,7 @@ button:is(.checklistRow, .attentionRow, .artifactRow):focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .liveDot.on,
-  .monolithBlob {
+  .liveDot.on {
     animation: none;
   }
 

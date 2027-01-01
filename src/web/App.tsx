@@ -1,6 +1,6 @@
 import { ArrowLeft, Copy, Download, FileJson, KeyRound, LogOut, Terminal, UserPlus } from "lucide-react";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import type { AdminOverview, AuthUser, PublicStats, Role, UserOverview } from "../shared/types";
+import type { AdminOverview, AuthUser, FaucetClaimResult, PublicStats, Role, UserOverview } from "../shared/types";
 import { AdminApp } from "./admin/AdminApp";
 import { ChainActivityDashboard } from "./landing/ChainActivityDashboard";
 import { FaucetPanel } from "./landing/FaucetPanel";
@@ -76,7 +76,13 @@ const RPC_ENDPOINTS = [
 function Landing({ onLogin }: { onLogin: (session: Session) => void }) {
   const [showLogin, setShowLogin] = useState(false);
   const [stats, setStats] = useState<PublicStats | null>(null);
+  const [cheers, setCheers] = useState(0);
   const { status: faucet, reload: reloadFaucet } = useFaucetStatus();
+
+  function celebrateClaim(result: FaucetClaimResult) {
+    reloadFaucet();
+    if (result.status === "sent") setCheers((count) => count + 1);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -131,10 +137,10 @@ function Landing({ onLogin }: { onLogin: (session: Session) => void }) {
               <small className="endpointNote">Standard TLS ports — nothing to append.</small>
             </div>
           </div>
-          <ZenonMonolith />
+          <ZenonMonolith cheers={cheers} />
         </section>
 
-        {faucet?.enabled ? <FaucetPanel status={faucet} onClaimed={reloadFaucet} /> : null}
+        {faucet?.enabled ? <FaucetPanel status={faucet} onClaimed={celebrateClaim} /> : null}
 
         <ChainActivityDashboard />
 
